@@ -27,7 +27,8 @@
 //     packages' requirements, so Renovate proposes no version of it the
 //     build would refuse.
 //
-// Renovate runs it in each pull request that moves one of those pins.
+// Renovate runs it in each pull request that moves one of those pins, or
+// the DHI Python.
 // With -check it writes nothing, prints a unified diff of each file that
 // differs from what it would write, and exits 1 if any does, so CI holds
 // the locks to the pins.
