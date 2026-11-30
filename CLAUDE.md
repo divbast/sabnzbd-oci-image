@@ -255,9 +255,12 @@ input and merges it once every check passes, while `SABNZBD_AUTOMERGE` is
   preset, and the toolchain stage's DHI packages, grouped here.
 
 Renovate proposes no pin past `python/renovate-bounds.json`'s bounds,
-nor setuptools past `renovate.json`'s own rule. A PR that moves SABnzbd
-or a pin runs `go run ./cmd/divbast-pins` as a post-upgrade task, which
-ci's `RENOVATE_ALLOWED_COMMANDS` allows, so the locks move with it. A new SABnzbd whose requirements
+nor setuptools past `renovate.json`'s own rule. A PR that moves SABnzbd,
+a pin or the DHI Python runs `go run ./cmd/divbast-pins` as a
+post-upgrade task, which ci's `RENOVATE_ALLOWED_COMMANDS` allows, so the
+locks move with it, a new Python minor's included: they are written for
+the Containerfile's Python, and a build backend's wheels are that
+Python's. A new SABnzbd whose requirements
 need a pin that `pins.txt` lacks fails that task, naming the line to add.
 
 ## Where the shared parts live
