@@ -521,7 +521,8 @@ gh variable set SABNZBD_AUTOMERGE --body disabled
 - `go run ./cmd/divbast-pins` writes `python/requirements.lock`,
   `python/build.lock`, `python/files.txt` and
   `python/renovate-bounds.json` from the pins, after a change
-  to `python/pins.txt` or the Containerfile's pins.
+  to `python/pins. Renovate runs it in each pull request that moves a pin of
+  `python/pins.txt` or the DHI Python.txt` or the Containerfile's pins.
 
 ## AI/LLM Disclosure
 
