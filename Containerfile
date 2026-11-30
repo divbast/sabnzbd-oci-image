@@ -10,8 +10,8 @@
 # the commit, checks its signature, and checks the tag still names it.
 # go run ./cmd/divbast-pins reads the commit too, to lock the Python
 # packages SABnzbd's requirements.txt there asks for.
-ARG SABNZBD_VERSION=5.2.0RC2
-ARG SABNZBD_COMMIT=ffc619947b5ba4e6520e3a0bc70680024e184b2f
+ARG SABNZBD_VERSION=5.2.0RC3
+ARG SABNZBD_COMMIT=89000d5b3d4ad7e7dd605968f2cea727d629d47e
 # 7-Zip, from its own GitHub repository: Renovate moves the release and the
 # commit its tag names in one PR, adjacent and in this order. The 7zz stage
 # fetches the commit and checks the tag still names it.
