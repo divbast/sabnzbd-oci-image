@@ -1,5 +1,5 @@
 # upstream leaves it unpinned: cryptography>=3.0
-cryptography==50.0.2
+cryptography==51.0.0
 
 # needed by python-dateutil 3.0.0, which requires it, though upstream's list leaves it out
 tzdata==2026.6
