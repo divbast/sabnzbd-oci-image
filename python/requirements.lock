@@ -40,8 +40,8 @@ configobj==5.0.9 \
     --hash=sha256:1ba10c5b6ee16229c79a05047aeda2b55eb4e80d7c7d8ecf17ec1ca600c79882
 
 # pins.txt: upstream leaves it unpinned (>=3.0); built from source
-cryptography==50.0.2 \
-    --hash=sha256:7b46165bb56eb4704e2eaaf86f3c940d19154535d9b0ca7d6d590b04060e00d5
+cryptography==51.0.0 \
+    --hash=sha256:e0de4d4939458eb3e8efac86b398959959930babc6931572792f9ba8e5c5d47d
 
 # pinned by upstream; built from source
 ct3==3.4.0.post5 \
