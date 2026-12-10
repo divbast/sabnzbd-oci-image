@@ -30,30 +30,21 @@ FROM ${RUNTIME_IMAGE} AS runtime
 
 # The tools every build stage below uses, from DHI's own repository alone:
 # Debian's sources are deleted first, so apt takes nothing DHI does not
-# build, and fails on anything it lacks rather than falling back. Each
-# package is pinned, one name=version a line, which Renovate's manager
-# reads, to DHI's build. DHI deletes a superseded build, so a pin can fail
-# the build until Renovate's PR moves it. Python's headers come with the
-# image.
+# build, and fails on anything it lacks rather than falling back. The
+# packages are apt.toml's toolchain stage, installed by ci's apt-locked at
+# exactly the builds apt.lock.json locks for the architecture, every
+# dependency included, and nothing more: divbast-apt-lock resolves the
+# lock, and Renovate moves apt.toml and regenerates it. Python's headers
+# come with the image.
 FROM dhi.io/python:3.15.2-debian13-dev@sha256:c4d84501e4a49ce54b2175597de6b5a79974fe4718f254587af336b5d3e96ba8 AS toolchain
+ARG TARGETARCH
+# divbast-ci is the named build context ci's builds pass, which hadolint cannot know
+# hadolint ignore=DL3022
+COPY --from=divbast-ci share/apt-lock/apt-locked /usr/local/bin/
+COPY apt.lock.json /tmp/
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 RUN rm /etc/apt/sources.list.d/debian.sources \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends \
-        binutils=2.44-3+deb13u0+dhi10 \
-        cargo=1.100.1-1 \
-        curl=8.14.1-2+deb13u7+dhi2 \
-        g++=4:14.2.0-1+deb13u0+dhi0 \
-        gcc=4:14.2.0-1+deb13u0+dhi0 \
-        git=1:2.47.3-0+deb13u1+dhi4 \
-        gpg=2.4.7-21+deb13u1+dhi5 \
-        gpg-agent=2.4.7-21+deb13u1+dhi5 \
-        gzip=1.13-1+deb13u1+dhi2 \
-        libffi-dev=3.4.8-2+deb13u0+dhi2 \
-        libssl-dev=3.5.10-1~deb13u1+dhi0 \
-        make=4.4.1-2+deb13u0+dhi1 \
-        pkgconf=1.8.1-4+deb13u0+dhi1 \
-        rustc=1.100.1-1 \
+    && apt-locked install toolchain \
     && rm -rf /var/lib/apt/lists/*
 # The check each native binary below must pass: position-independent, bound
 # at load, with a read-only relocation table, and needing no library the
