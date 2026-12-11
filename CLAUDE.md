@@ -241,17 +241,17 @@ and the suite holds it:
 - **`python/sources.toml`** is read strictly, with BurntSushi/toml: an
   unknown key, a missing list, or an `extra`, `leave_out` or `drop` with
   no reason fails. `leave_out` names notify2: desktop notifications over
-  D-Bus, which need a desktop session and `DISPLAY`, which a container
-  has neither of; SABnzbd imports it only inside a `try`, and notify2
-  cannot import without dbus-python, which SABnzbd's list leaves out. A
+  D-Bus, which need a desktop session and `DISPLAY`, which a container has
+  neither of; SABnzbd imports it only inside a `try`, and notify2 cannot
+  import without dbus-python, which SABnzbd's list leaves out. A
   `leave_out` upstream's list no longer names fails, so a stale one is
-  caught. A drop the project's own dependencies name
-  fails, and so does one no package requires any more: after locking,
-  the tool has uv resolve the set without the overrides, and each drop
-  must be in that resolve. `build` holds the build backends, by name,
-  with a comment saying what each builds, and any bound a source build
-  needs that its sdist alone states: setuptools at 82.0.1 or older, for
-  httptools 0.9.0. Lift it when SABnzbd's httptools takes a newer one
+  caught. A drop the project's own dependencies name fails, and so does
+  one no package requires any more: after locking, the tool has uv resolve
+  the set without the overrides, and each drop must be in that resolve.
+  `build` holds the build backends, by name, with a comment saying what
+  each builds, and any bound a source build needs that its sdist alone
+  states: setuptools at 82.0.1 or older, for httptools 0.9.0. Lift it when
+  SABnzbd's httptools takes a newer one
 - **A set uv cannot resolve fails with uv's own message**, and nothing is
   written. A yanked release is uv's to refuse, unless a requirement pins
   it with `==`

@@ -89,12 +89,11 @@ func (s *server) set(upstream string) {
 }
 
 // fixture is a repository whose SABnzbd requirements.txt is upstream,
-// until the server changes it, served by a stand-in for GitHub, and a uv that resolves offline from a directory of
-// wheels alone, with a cache of its own, which holds demo 1.0 and 2.0,
-// gdrive 1.0, divbast-reader 1.0, which requires divbast-nose 1.0, and
-// setuptools for
-// the build group. python/sources.toml is sources, with BASE for the
-// server's URL.
+// until the server changes it, served by a stand-in for GitHub, and a uv
+// that resolves offline from a directory of wheels alone, with a cache of
+// its own, which holds demo 1.0 and 2.0, gdrive 1.0, divbast-reader 1.0,
+// which requires divbast-nose 1.0, and setuptools for the build group.
+// python/sources.toml is sources, with BASE for the server's URL.
 func fixture(t *testing.T, upstream, sources string) (up *pins.Upstream, dir string, srv *server, log *bytes.Buffer) {
 	t.Helper()
 	srv = &server{upstream: upstream, failing: map[string]int{}}

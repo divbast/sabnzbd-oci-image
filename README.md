@@ -446,11 +446,11 @@ SABnzbd listens on 127.0.0.1 alone, and Kubernetes restarts it.
 ## The pipeline
 
 Every pull request and push to main runs divbast/ci's `app-check.yml`: lint
-(the Go code, the Containerfile, the workflows, REUSE, the Python
-helpers, and the Python project against SABnzbd's requirements), a build for amd64 and arm64 once every image the build
-starts from is verified, the acceptance suite under Docker and rootless
-Podman, and the scan. A daily slot publishes main when it has moved since
-the last image.
+(the Go code, the Containerfile, the workflows, REUSE, the Python helpers,
+and the Python project against SABnzbd's requirements), a build for amd64
+and arm64 once every image the build starts from is verified, the
+acceptance suite under Docker and rootless Podman, and the scan. A daily
+slot publishes main when it has moved since the last image.
 
 ### Publishing
 
