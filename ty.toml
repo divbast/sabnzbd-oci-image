@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 Aryan Ameri <github@aryan.ameri.coffee>
+
+# ty, for the repository's own Python, the deps stage's pip check and the
+# import test's script, checked against the Python the runtime image runs,
+# with every warning an error. go run ./cmd/divbast-pins sets
+# python-version to the Containerfile's Python, and -check holds it there.
+[environment]
+python-version = "3.15"
+
+[terminal]
+error-on-warning = true

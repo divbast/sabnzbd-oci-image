@@ -11,17 +11,14 @@ import (
 	"strings"
 )
 
-// Args is what the tool reads from the Containerfile: the SABnzbd commit
-// whose requirements it locks, the Python the image runs, as major.minor
-// and as major.minor.patch.
+// Args is what the tool reads from the Containerfile: the Python the image
+// runs, as major.minor, and as major.minor.patch.
 type Args struct {
-	SABnzbdCommit, PythonVersion, PythonFullVersion string
+	PythonVersion, PythonFullVersion string
 }
 
 // pythonTag is a DHI Python image's version, in its tag.
 var pythonTag = regexp.MustCompile(`dhi\.io/python:(\d+)\.(\d+)\.(\d+)-`)
-
-var commitHex = regexp.MustCompile(`^[0-9a-f]{40}$`)
 
 // arg returns the value of the one ARG name=value line of containerfile.
 func arg(containerfile []byte, name string) (string, error) {
@@ -36,27 +33,6 @@ func arg(containerfile []byte, name string) (string, error) {
 // names must be one Python, since the venv the -dev image builds runs on
 // the runtime image's.
 func ReadArgs(containerfile []byte) (Args, error) {
-	var (
-		a    Args
-		errs []error
-	)
-	for _, v := range []struct {
-		name string
-		to   *string
-		ok   *regexp.Regexp
-	}{
-		{"SABNZBD_COMMIT", &a.SABnzbdCommit, commitHex},
-	} {
-		value, err := arg(containerfile, v.name)
-		switch {
-		case err != nil:
-			errs = append(errs, err)
-		case !v.ok.MatchString(value):
-			errs = append(errs, fmt.Errorf("the Containerfile's %s is %q, which does not match %s", v.name, value, v.ok))
-		default:
-			*v.to = value
-		}
-	}
 	var versions []string
 	for _, m := range pythonTag.FindAllSubmatch(containerfile, -1) {
 		if v := fmt.Sprintf("%s.%s.%s", m[1], m[2], m[3]); !slices.Contains(versions, v) {
@@ -65,14 +41,32 @@ func ReadArgs(containerfile []byte) (Args, error) {
 	}
 	switch len(versions) {
 	case 0:
-		errs = append(errs, errors.New("the Containerfile names no dhi.io/python:<x.y.z>- image, so nothing says which Python the venv is for"))
+		return Args{}, errors.New("the Containerfile names no dhi.io/python:<x.y.z>- image, so nothing says which Python the venv is for")
 	case 1:
-		a.PythonVersion, a.PythonFullVersion = versions[0][:strings.LastIndex(versions[0], ".")], versions[0]
+		return Args{PythonVersion: versions[0][:strings.LastIndex(versions[0], ".")], PythonFullVersion: versions[0]}, nil
 	default:
-		errs = append(errs, fmt.Errorf("the Containerfile names Pythons %s: the -dev image and the runtime must be one", strings.Join(versions, " and ")))
+		return Args{}, fmt.Errorf("the Containerfile names Pythons %s: the -dev image and the runtime must be one", strings.Join(versions, " and "))
 	}
+}
+
+// argRef is ${NAME}, an ARG named in a requirements URL.
+var argRef = regexp.MustCompile(`\$\{([A-Za-z_][A-Za-z0-9_]*)\}`)
+
+// Expand returns s with each ${NAME} in it the value of containerfile's one
+// ARG NAME=<value> line, as a build stage reads it, so a URL can name the
+// commit the Containerfile pins.
+func Expand(containerfile []byte, s string) (string, error) {
+	var errs []error
+	out := argRef.ReplaceAllStringFunc(s, func(ref string) string {
+		value, err := arg(containerfile, argRef.FindStringSubmatch(ref)[1])
+		errs = append(errs, err)
+		return value
+	})
 	if err := errors.Join(errs...); err != nil {
-		return Args{}, err
+		return "", err
 	}
-	return a, nil
+	if strings.Contains(out, "${") {
+		return "", fmt.Errorf("%s holds a ${ with no ARG name and } after it", s)
+	}
+	return out, nil
 }
