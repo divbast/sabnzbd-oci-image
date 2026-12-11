@@ -501,7 +501,9 @@ merges.
 
 The image's Python packages are a uv project. `python/sources.toml`
 names SABnzbd's `requirements.txt`, by the commit the Containerfile
-builds, and the build tools the source releases need, which never ship.
+builds; notify2, which the image leaves out, since desktop
+notifications need a desktop session a container does not have; and the
+build tools the source releases need, which never ship.
 `pyproject.toml` is generated from it: SABnzbd's pins and ranges, as they
 are, and no release under 3 days old; uv resolves what they leave out.
 Renovate moves a package within those ranges alone, so it proposes

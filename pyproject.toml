@@ -50,7 +50,6 @@ dependencies = [
     "winrt-windows-ui-notifications==4!10.0.28000.2957 ; sys_platform == 'win32'",
     "pyobjc-core==13.0 ; sys_platform == 'darwin'",
     "pyobjc-framework-cocoa==13.0 ; sys_platform == 'darwin'",
-    "notify2==0.3.1 ; sys_platform != 'win32' and sys_platform != 'darwin'",
     "requests==2.34.2",
     "requests-oauthlib==2.0.0",
     "pyyaml==6.0.3",

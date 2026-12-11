@@ -183,7 +183,13 @@ and the suite holds it:
   `/app/venv`, imports every top-level module under `-I -OO`, as the app
   runs, with no network and the contract's confinement, and fails naming
   each module that does not, with its distribution. There is no exclusion
-  list: a module that cannot import is the user's call
+  list: a module that cannot import is the user's call. The user's one
+  exception is `_yaml`, PyYAML's C-extension shim: PyYAML builds as pure
+  Python, without libyaml, since DHI's libyaml 0.2.5-2+dhi3 declares
+  `yaml_set_max_nest_level`, which PyYAML 6.0.4's C source also defines;
+  SABnzbd's PyYAML 6.0.3 predates it, but the next would fail the build.
+  The test requires `_yaml` to fail, so once it imports, the test fails
+  until the exception is taken out
 - **7zz links to the runtime's glibc and libstdc++**, and must pass
   `check-elf`: PIE, `BIND_NOW`, `GNU_RELRO`, and no library the runtime
   image does not ship; it must list no RAR. It builds with
@@ -234,8 +240,12 @@ and the suite holds it:
   requirement. SABnzbd's `==` pins stand as they are
 - **`python/sources.toml`** is read strictly, with BurntSushi/toml: an
   unknown key, a missing list, or an `extra`, `leave_out` or `drop` with
-  no reason fails. A `leave_out` upstream's list no longer names fails,
-  so a stale one is caught. A drop the project's own dependencies name
+  no reason fails. `leave_out` names notify2: desktop notifications over
+  D-Bus, which need a desktop session and `DISPLAY`, which a container
+  has neither of; SABnzbd imports it only inside a `try`, and notify2
+  cannot import without dbus-python, which SABnzbd's list leaves out. A
+  `leave_out` upstream's list no longer names fails, so a stale one is
+  caught. A drop the project's own dependencies name
   fails, and so does one no package requires any more: after locking,
   the tool has uv resolve the set without the overrides, and each drop
   must be in that resolve. `build` holds the build backends, by name,

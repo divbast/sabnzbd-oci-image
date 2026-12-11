@@ -21,7 +21,9 @@ extra = []
 # leave_out: packages upstream's requirements name that the image does not
 # install, each with its reason. One upstream no longer names fails the
 # command, so a stale one is caught.
-leave_out = []
+leave_out = [
+    { name = "notify2", reason = "desktop notifications over D-Bus, which need a desktop session and DISPLAY, and a container has neither: SABnzbd imports notify2 only inside a try/except and turns it off without DISPLAY, and notify2 cannot import at all without dbus-python, which SABnzbd's list leaves out" },
+]
 
 # drop: packages another package requires but never imports, each with
 # its reason. pyproject.toml overrides each with a marker no platform
