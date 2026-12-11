@@ -143,8 +143,12 @@ and the suite holds it:
 - **Every stage is a Docker Hardened Image, by digest**, verified by
   `divbast-verify-images` before anything builds, and every apt package a
   stage installs is DHI's: the toolchain stage deletes Debian's sources
-  first, so apt fails on anything DHI does not build. Each package is
-  pinned `name=version`, one a line, which Renovate's deb manager reads.
+  first, so apt fails on anything DHI does not build. The packages are
+  `apt.toml`'s roots, `name=version`; divbast/ci's `divbast-apt-lock`
+  resolves them for amd64 and arm64 into `apt.lock.json`, every
+  dependency at its exact build and with its `.deb`'s sha256, and the
+  toolchain stage installs exactly that list with ci's `apt-locked`, from
+  the build context `divbast-ci`. `just lint` runs `divbast-apt-lock -check`.
   cmake, which DHI has no build of, comes from its PyPI wheels in
   `build.lock`, as maturin does
 - **SABnzbd's commit must be signed by `keys/sabnzbd-release.asc`**, the
@@ -252,7 +256,13 @@ input and merges it once every check passes, while `SABNZBD_AUTOMERGE` is
 - 7-Zip's GitHub releases, with the commit;
 - each line of `python/pins.txt`, from PyPI;
 - the DHI images, the Python runtime and `-dev` grouped by the app
-  preset, and the toolchain stage's DHI packages, grouped here.
+  preset, and the toolchain stage's DHI packages, from divbast/renovate-config's
+  manager over `apt.toml`, grouped there;
+- DHI's index date in `apt.toml`, at most daily. Every change to
+  `apt.toml`, the images' included, runs `go run ./cmd/divbast-ci-checkout`
+  and `go -C .ci run ./cmd/divbast-apt-lock -C ..`, so `apt.lock.json`
+  moves in the same PR. `cmd/divbast-ci-checkout/main.go` is a
+  byte-for-byte copy of ci's, which `go-lint` checks.
 
 Renovate proposes no pin past `python/renovate-bounds.json`'s bounds,
 nor setuptools past `renovate.json`'s own rule. A PR that moves SABnzbd,
@@ -288,6 +298,8 @@ need a pin that `pins.txt` lacks fails that task, naming the line to add.
 - `just archive`, `just scan`: the image as an OCI archive, then
   `divbast-scan` over it and the published `:latest`
 - `go run ./cmd/divbast-pins`: the locks from the pins
+- `go -C .ci run ./cmd/divbast-apt-lock -C ..`, with `DHI_USERNAME` and
+  `DHI_TOKEN` set and Docker running: `apt.lock.json` from `apt.toml`
 - `just ci`: every gate, locally. Run this before committing
 
 ## Code quality
