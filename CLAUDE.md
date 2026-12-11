@@ -248,10 +248,15 @@ and the suite holds it:
   caught. A drop the project's own dependencies name fails, and so does
   one no package requires any more: after locking, the tool has uv resolve
   the set without the overrides, and each drop must be in that resolve.
-  `build` holds the build backends, by name, with a comment saying what
-  each builds, and any bound a source build needs that its sdist alone
-  states: setuptools at 82.0.1 or older, for httptools 0.9.0. Lift it when
-  SABnzbd's httptools takes a newer one
+  `build` holds the build backends, each with a comment saying what it
+  builds and a lower bound, the oldest release its source asks for, named
+  in that comment: Renovate's pep621 manager skips a dependency with no
+  version, which would leave it to lock file maintenance. It also holds
+  any upper bound a source build needs that its sdist alone states:
+  setuptools at 82.0.1 or older, for httptools 0.9.0, and maturin below 2,
+  for cryptography and orjson. Lift each when its source takes a newer
+  one. SABnzbd's own lines stay as it wrote them, unversioned ones
+  included, such as `puremagic`: lock file maintenance moves those
 - **A set uv cannot resolve fails with uv's own message**, and nothing is
   written. A yanked release is uv's to refuse, unless a requirement pins
   it with `==`

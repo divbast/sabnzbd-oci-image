@@ -32,29 +32,46 @@ drop = []
 
 # build: the build backends the source releases need, which never ship:
 # the dependency group build, installed into the build venv alone, from
-# their wheels.
+# their wheels. Each has a lower bound, the oldest release its source asks
+# for, so Renovate's pep621 manager reads it and moves it in uv.lock: one
+# with no version it skips, and would leave to lock file maintenance.
 build = [
-    # sabctools, since Docker Hardened Images have no cmake, through
-    # scikit-build-core
-    "cmake",
-    # pyyaml
-    "cython",
-    # cryptography, orjson
-    "maturin",
-    # sabctools and ujson, through scikit-build-core and setuptools-scm
-    "packaging",
-    # sabctools, through scikit-build-core
-    "pathspec",
-    "scikit-build-core",
-    # cffi, which cryptography's build calls, is built first and needs it
-    "pycparser",
-    # ct3, cffi, cryptography, httptools, pyyaml and ujson. httptools
-    # 0.9.0, which SABnzbd pins, builds only with setuptools 82.0.1 or
-    # older, and the build holds every source build to what its
-    # pyproject.toml asks for. Lift this once SABnzbd's httptools takes a
-    # newer one
-    "setuptools<=82.0.1",
-    # ujson, and vcs-versioning for setuptools-scm
-    "setuptools-scm",
-    "vcs-versioning",
+    # sabctools, through scikit-build-core, since Docker Hardened Images
+    # have no cmake: sabctools 10.4.0's pyproject.toml asks for cmake
+    # >=3.16
+    "cmake>=3.16",
+    # pyyaml: PyYAML 6.0.3's pyproject.toml asks for Cython>=3.0 on Python
+    # 3.13 and newer
+    "cython>=3.0",
+    # cryptography and orjson: cryptography 51.0.1's pyproject.toml asks
+    # for maturin>=1.14.1,<2, and orjson 3.13.0's for maturin>=1,<2. The
+    # build holds every source build to what its pyproject.toml asks for,
+    # so maturin 2 would fail there; lift the <2 when both take it
+    "maturin>=1.14.1,<2",
+    # sabctools and ujson, through scikit-build-core and setuptools-scm:
+    # vcs-versioning 2.6.0 asks for packaging>=26.2, the newest of their
+    # bounds (scikit-build-core 1.1.2's >=23.2, setuptools-scm 10.3.4's
+    # >=20)
+    "packaging>=26.2",
+    # sabctools, through scikit-build-core 1.1.2, which asks for
+    # pathspec>=0.12.0
+    "pathspec>=0.12.0",
+    # sabctools 10.4.0's pyproject.toml asks for scikit-build-core>=0.10
+    "scikit-build-core>=0.10",
+    # cffi, which cryptography's build calls, is built first and needs it.
+    # cffi 2.1.1 names pycparser with no version: SABnzbd's own pin
+    "pycparser>=3.12",
+    # ct3, cffi, cryptography, httptools, pyyaml and ujson: httptools
+    # 0.9.0's pyproject.toml asks for setuptools>=80.9.0,<=82.0.1, the
+    # newest lower bound of theirs (ujson 6.1.0's >=80, cffi 2.1.1's
+    # >=77.0.3), and the build holds every source build to what its
+    # pyproject.toml asks for. Lift the <=82.0.1 once SABnzbd's httptools
+    # takes a newer setuptools
+    "setuptools>=80.9.0,<=82.0.1",
+    # ujson 6.1.0's pyproject.toml asks for setuptools-scm>=9.2
+    "setuptools-scm>=9.2",
+    # ujson, through setuptools-scm 10.3.4, which asks for vcs-versioning
+    # >=2.5.0.dev0,<3; the bound leaves out the pre-release, so uv never
+    # takes one
+    "vcs-versioning>=2.5.0",
 ]

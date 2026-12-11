@@ -67,16 +67,16 @@ dependencies = [
 # The build backends the source releases need, which never ship
 [dependency-groups]
 build = [
-    "cmake",
-    "cython",
-    "maturin",
-    "packaging",
-    "pathspec",
-    "scikit-build-core",
-    "pycparser",
-    "setuptools<=82.0.1",
-    "setuptools-scm",
-    "vcs-versioning",
+    "cmake>=3.16",
+    "cython>=3.0",
+    "maturin>=1.14.1,<2",
+    "packaging>=26.2",
+    "pathspec>=0.12.0",
+    "scikit-build-core>=0.10",
+    "pycparser>=3.12",
+    "setuptools>=80.9.0,<=82.0.1",
+    "setuptools-scm>=9.2",
+    "vcs-versioning>=2.5.0",
 ]
 
 [tool.uv]
