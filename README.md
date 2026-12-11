@@ -32,14 +32,16 @@ Debian repository alone.
   SABnzbd's release key, the one in `keys/`, and no other, and that the
   release's tag still names it. It compiles SABnzbd's translations as
   SABnzbd's own packaging does.
-- `deps` builds SABnzbd's Python packages. Each file is fetched first, by
-  the sha256 that `python/files.txt` names, and checked; then, with no
-  network, the pure-Python packages are installed from their wheels, and
-  the ones with C or Rust code (sabctools, CT3, cffi, httptools,
-  cryptography, ujson, orjson and PyYAML) are built from source, against
-  the image's own OpenSSL and libraries. No package's install script runs
-  outside its build. `pip check` then holds every package to what it
-  requires.
+- `deps` builds SABnzbd's Python packages, at the versions `uv.lock`
+  holds. Each file is fetched and checked against the sha256s `uv.lock`
+  names; then, with no network, the pure-Python packages are installed
+  from their wheels, and the ones with C or Rust code (sabctools, CT3,
+  cffi, httptools, cryptography, ujson, orjson and PyYAML) are built from
+  source, against the image's own OpenSSL and libraries. A source
+  release's own build tool runs once while the network is on, as the
+  file is fetched, to read its metadata, from a build venv that holds
+  only the build tools `uv.lock` names. `pip check` then holds every
+  package to what it requires.
 - `sevenzip` builds 7-Zip's `7zz` from its repository, without RAR
   support. It links to the base's C and C++ libraries, so Docker's updates
   of the base reach it, and is hardened and checked: position-independent,
@@ -444,8 +446,8 @@ SABnzbd listens on 127.0.0.1 alone, and Kubernetes restarts it.
 ## The pipeline
 
 Every pull request and push to main runs divbast/ci's `app-check.yml`: lint
-(the Go code, the Containerfile, the workflows, REUSE, and the Python locks
-against their pins), a build for amd64 and arm64 once every image the build
+(the Go code, the Containerfile, the workflows, REUSE, the Python
+helpers, and the Python project against SABnzbd's requirements), a build for amd64 and arm64 once every image the build
 starts from is verified, the acceptance suite under Docker and rootless
 Podman, and the scan. A daily slot publishes main when it has moved since
 the last image.
@@ -484,24 +486,27 @@ every check passes:
 - each new digest of the unrar carrier, `ghcr.io/divbast/unrar:latest`,
   which divbast/native-tools publishes;
 - each new 7-Zip release, with its commit;
-- each line of `python/pins.txt`: what SABnzbd's requirements leave
-  unpinned, cryptography today, what a pinned package needs that they
-  leave out, and the packages the source builds need;
+- the Python packages in `uv.lock`, each within the range
+  `pyproject.toml` gives it, and the whole lock again on the org preset's
+  lock-maintenance schedule, never to a release under 3 days old;
 - the Docker Hardened Images, the Python runtime and its `-dev` image
   together, and the toolchain stage's packages.
 
-A pull request that moves SABnzbd or a pin runs
-`go run ./cmd/divbast-pins` too, which writes the locks again from the
-new pins, so they move together. setuptools stays
-at 82.0.1, the newest httptools, which SABnzbd pins, builds with.
-
-So that Renovate does not propose a pin the build must refuse, the
-command also writes `python/renovate-bounds.json`, a Renovate preset that
-`renovate.json` extends: for each pin that SABnzbd's requirements, or a
-package of the locks, bound, every version range asked of it, as
-`pip check` reads the packages' requirements. Renovate reads it from
-`main`, so a bound lifts once the pull request that moves its source
+A pull request that moves SABnzbd or the DHI Python runs
+`go run ./cmd/divbast-pins` too, which writes `pyproject.toml` again from
+SABnzbd's requirements at the new commit and has uv lock it into
+`uv.lock`, so they move together. A set of requirements that no versions
+meet fails that command, with uv's own message, so its pull request never
 merges.
+
+The image's Python packages are a uv project. `python/sources.toml`
+names SABnzbd's `requirements.txt`, by the commit the Containerfile
+builds, and the build tools the source releases need, which never ship.
+`pyproject.toml` is generated from it: SABnzbd's pins and ranges, as they
+are, and no release under 3 days old; uv resolves what they leave out.
+Renovate moves a package within those ranges alone, so it proposes
+nothing the build would refuse: setuptools stays at 82.0.1 or older, the
+newest httptools 0.9.0, which SABnzbd pins, builds with.
 
 The repository variable `SABNZBD_AUTOMERGE` stops Renovate merging when it
 is anything but `enabled`:
@@ -516,13 +521,14 @@ gh variable set SABNZBD_AUTOMERGE --body disabled
   installs the toolchain.
 - `just build`, `just acceptance` and `just test` build the image and run
   the acceptance suite, under the engine `ENGINE` names.
-- `just lint` runs every lint gate, and `just pins-check`, which needs the
-  network.
-- `go run ./cmd/divbast-pins` writes `python/requirements.lock`,
-  `python/build.lock`, `python/files.txt` and
-  `python/renovate-bounds.json` from the pins, after a change
-  to `python/pins. Renovate runs it in each pull request that moves a pin of
-  `python/pins.txt` or the DHI Python.txt` or the Containerfile's pins.
+- `just lint` runs every lint gate, the Python project's included, which
+  needs the network.
+- `go run ./cmd/divbast-pins` writes `pyproject.toml` from
+  `python/sources.toml` and SABnzbd's requirements, and has uv lock it
+  into `uv.lock`, keeping each version the lock holds that still fits. It
+  also sets `ty.toml`'s `python-version` to the Containerfile's Python.
+  Renovate runs it in each pull request that moves SABnzbd or the DHI
+  Python. uv and its Python come from `mise.toml`.
 
 ## AI/LLM Disclosure
 

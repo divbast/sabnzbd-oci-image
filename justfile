@@ -59,15 +59,21 @@ ci-checkout:
     git -C .ci checkout -q FETCH_HEAD && rm -rf .ci/bin
 
 # Every lint gate. Needs a running Docker daemon, for docker build --check,
-# logged in to dhi.io for the Containerfile's images
+# logged in to dhi.io for the Containerfile's images, and the network, for
+# SABnzbd's requirements
 lint:
-    {{ just_executable() }} ci-fresh actions-check workflow-audit actionlint shell-lint go-lint go-test reuse-lint app-lint pins-check
+    {{ just_executable() }} ci-fresh actions-check workflow-audit actionlint shell-lint go-lint go-test reuse-lint app-lint
+    {{ just_executable() }} python-lint
 
-# The Python locks, held to the pins: fails, with a
-# diff, when go run ./cmd/divbast-pins would change any of them. It reads
-# SABnzbd's requirements from GitHub and the releases from PyPI, so it
-# needs the network
-pins-check:
+# The deps stage's pip check and the import test's script, formatted as
+# ruff format leaves them, under every ruff rule but the few ruff.toml
+# lifts, and type-checked by ty, with no cache written to the checkout;
+# then the uv project, whose pyproject.toml must be what
+# python/sources.toml gives, as divbast-pins -check finds it against
+# SABnzbd's requirements.txt, and whose uv.lock uv must find current,
+# offline
+python-lint:
+    ruff format --no-cache --check . && ruff check --no-cache . && ty check .
     go run ./cmd/divbast-pins -check
 
 # Every gate. Run before committing

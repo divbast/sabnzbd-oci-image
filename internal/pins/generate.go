@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Aryan Ameri <github@aryan.ameri.coffee>
 
-// Package pins generates the image's Python locks from what the
-// repository pins: SABnzbd's commit and the DHI Python image in the
-// Containerfile, and python/pins.txt.
+// Package pins generates the image's Python project, pyproject.toml, from
+// what python/sources.toml names and the DHI Python the Containerfile
+// pins, and has uv lock it into uv.lock.
+//
+// Upstream's own requirements file is SABnzbd's requirements.txt, at the
+// commit the Containerfile builds, less the packages the image leaves out,
+// each with its reason. uv resolves the whole set, so nothing here chooses
+// a version.
 package pins
 
 import (
@@ -11,159 +16,247 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
+	"io/fs"
+	"net/url"
 	"os"
+	"path/filepath"
+	"regexp"
 	"slices"
-	"sync"
-	"time"
+	"strings"
 )
 
 // The files Generate reads and writes, by their paths in the repository.
 const (
-	ContainerfilePath    = "Containerfile"
-	PinsPath             = "python/pins.txt"
-	RequirementsLockPath = "python/requirements.lock"
-	BuildLockPath        = "python/build.lock"
-	FilesPath            = "python/files.txt"
+	ContainerfilePath = "Containerfile"
+	PyprojectPath     = "pyproject.toml"
+	LockPath          = "uv.lock"
 )
 
-// Sources are where Generate reads upstream from.
-type Sources struct {
-	PyPI *PyPI
-	// GitHub serves raw files, at https://raw.githubusercontent.com.
-	GitHub string
-	Client *http.Client
-	// Delays are the waits between tries: DefaultDelays when nil.
-	Delays []time.Duration
+// maxIncludes bounds how many requirements files one source's -r lines
+// may reach, so a loop of them ends.
+const maxIncludes = 16
+
+// pinnedByCommit is a full commit SHA, as a path segment of a URL.
+var pinnedByCommit = regexp.MustCompile(`/[0-9a-f]{40}/`)
+
+// Generated is what the files Generate reads must hold, but uv.lock,
+// which Lock writes from Pyproject.
+type Generated struct {
+	Pyproject []byte
+	// Ty is ty.toml with its python-version the Containerfile's Python,
+	// or nil when the repository has none.
+	Ty []byte
+	// Drop are sources.toml's drop, normalised, and Undropped is
+	// pyproject.toml without their overrides, which CheckDrops resolves.
+	Drop      []string
+	Undropped []byte
 }
 
-// DefaultSources are the public servers.
-func DefaultSources() Sources {
-	c := &http.Client{}
-	return Sources{
-		PyPI:   &PyPI{Base: "https://pypi.org", Client: c},
-		GitHub: "https://raw.githubusercontent.com", Client: c,
-	}
-}
-
-// fetchers bounds how many PyPI requests Generate makes at once.
-const fetchers = 8
-
-// Generate reads the Containerfile and pins.txt in root, and returns the
-// contents those pins give the locks, by path:
-//   - requirements.lock, from SABnzbd's requirements.txt at the
-//     Containerfile's commit, for Linux and its Python, merged with the
-//     pins upstream leaves to pins.txt;
-//   - build.lock, pins.txt's build backends;
-//   - files.txt, every file of both locks by its sha256 and its URL;
-//   - renovate-bounds.json, a Renovate preset with a rule for each pin
-//     that upstream or a package of either lock bounds, as Bounds says,
-//     so Renovate proposes no version of it the build would refuse.
-//
-// The notes are what a person should know though nothing failed: each
-// yanked release upstream pins with ==, which the lock keeps.
-//
-// The same pins and the same upstream give the same bytes.
-func Generate(ctx context.Context, src Sources, root *os.Root) (out map[string][]byte, notes []string, err error) {
+// Generate reads the Containerfile, sources.toml and ty.toml in root, and
+// returns what each must hold. It fetches each requirements file
+// sources.toml names, and those their -r lines name. It runs nothing:
+// Lock does. It returns every file or none.
+func Generate(ctx context.Context, up *Upstream, root *os.Root) (*Generated, error) {
 	cf, err := root.ReadFile(ContainerfilePath)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	args, err := ReadArgs(cf)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	pinsTxt, err := root.ReadFile(PinsPath)
-	if err != nil {
-		return nil, nil, err
-	}
-	pins, err := ParsePins(bytes.NewReader(pinsTxt))
-	if err != nil {
-		return nil, nil, err
-	}
-	upstream, err := get(ctx, src.Client, src.GitHub+"/sabnzbd/sabnzbd/"+args.SABnzbdCommit+"/requirements.txt", src.Delays)
-	if err != nil {
-		return nil, nil, err
-	}
-	reqs, err := ParseRequirements(bytes.NewReader(upstream), MarkerEnv{PythonVersion: args.PythonVersion, SysPlatform: "linux", PlatformSystem: "Linux"})
-	if err != nil {
-		return nil, nil, fmt.Errorf("SABnzbd's requirements.txt at %s: %w", args.SABnzbdCommit, err)
-	}
-	runtime, err := Merge(reqs, pins)
-	if err != nil {
-		return nil, nil, err
-	}
-	pypi := *src.PyPI
-	pypi.Delays = src.Delays
-	locked, err := choose(ctx, &pypi, runtime, ChooseFiles)
-	if err != nil {
-		return nil, nil, err
-	}
-	backends, err := choose(ctx, &pypi, Build(pins), func(ctx context.Context, c *PyPI, p Pinned) (Locked, error) {
-		return ChooseBuildFiles(ctx, c, p, args.PythonVersion)
-	})
-	if err != nil {
-		return nil, nil, err
-	}
-	bounds, groups, err := Bounds(pins, reqs, locked, backends, DistEnvs(args.PythonFullVersion))
-	if err != nil {
-		return nil, nil, err
-	}
-
-	again := "Do not edit it: change the pins, then run go run ./cmd/divbast-pins again."
-	var req, build, list, limits bytes.Buffer
-	err = errors.Join(
-		WriteLock(&req, Lock{Header: []string{
-			"Generated by go run ./cmd/divbast-pins from SABnzbd's requirements.txt at",
-			args.SABnzbdCommit + " and python/pins.txt, for Linux and Python " + args.PythonVersion + ".",
-			again,
-		}, Packages: locked}),
-		WriteLock(&build, Lock{Header: []string{
-			"Generated by go run ./cmd/divbast-pins from python/pins.txt: the build backends",
-			"the source builds need, which never ship in the image.",
-			again,
-		}, Packages: backends}),
-		WriteFiles(&list, []string{
-			"Generated by go run ./cmd/divbast-pins: every file requirements.lock and build.lock",
-			"let pip install, by its sha256 and the URL PyPI serves it at. The build fetches each",
-			"and checks it before pip reads anything, so no package's code runs with the network on.",
-			again,
-		}, slices.Concat(locked, backends)),
-		WriteBounds(&limits, bounds, groups),
-	)
-	if err != nil {
-		return nil, nil, err
-	}
-	for _, l := range locked {
-		if l.Yanked {
-			reason := "with no reason given"
-			if l.YankedReason != "" {
-				reason = "for " + l.YankedReason
-			}
-			notes = append(notes, fmt.Sprintf("%s %s, which SABnzbd pins with ==, is yanked on PyPI, %s: "+
-				"kept, as pip installs a yanked release pinned with ==", l.Name, l.Version, reason))
+	g := &Generated{}
+	g.Ty, err = root.ReadFile(TyPath)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		g.Ty = nil
+	case err != nil:
+		return nil, err
+	default:
+		if g.Ty, err = TyConfig(g.Ty, args.PythonVersion); err != nil {
+			return nil, err
 		}
 	}
-	return map[string][]byte{
-		RequirementsLockPath: req.Bytes(), BuildLockPath: build.Bytes(), FilesPath: list.Bytes(),
-		BoundsPath: limits.Bytes(),
-	}, notes, nil
+	data, err := root.ReadFile(SourcesPath)
+	if err != nil {
+		return nil, err
+	}
+	src, err := ParseSources(data)
+	if err != nil {
+		return nil, err
+	}
+	var deps []string
+	add := func(r string) {
+		if !slices.Contains(deps, r) {
+			deps = append(deps, r)
+		}
+	}
+	for _, raw := range src.Requirements {
+		u, expandErr := Expand(cf, raw)
+		if expandErr != nil {
+			return nil, fmt.Errorf("%s: requirements %s: %w", SourcesPath, raw, expandErr)
+		}
+		reqs, fetchErr := up.requirements(ctx, u)
+		if fetchErr != nil {
+			return nil, fetchErr
+		}
+		for _, r := range reqs {
+			add(r)
+		}
+	}
+	if deps, err = leaveOut(deps, src.LeaveOut); err != nil {
+		return nil, err
+	}
+	for _, e := range src.Extra {
+		r, reqErr := NormalizeRequirement(e.Requirement)
+		if reqErr != nil {
+			return nil, fmt.Errorf("%s: extra: %w", SourcesPath, reqErr)
+		}
+		add(r)
+	}
+	var build []string
+	for _, b := range src.Build {
+		r, reqErr := NormalizeRequirement(b)
+		if reqErr != nil {
+			return nil, fmt.Errorf("%s: build: %w", SourcesPath, reqErr)
+		}
+		if !slices.Contains(build, r) {
+			build = append(build, r)
+		}
+	}
+	for _, d := range src.Drop {
+		n := Normalize(d.Name)
+		for _, r := range deps {
+			if Normalize(requirementName(r)) == n {
+				return nil, fmt.Errorf("%s: drop %s: the project's own dependencies name it, so it cannot be dropped: leave it out of upstream's with leave_out, or take it out of extra", SourcesPath, d.Name)
+			}
+		}
+		if !slices.Contains(g.Drop, n) {
+			g.Drop = append(g.Drop, n)
+		}
+	}
+	p := Project{Python: args.PythonVersion, Dependencies: deps, Build: build}
+	if g.Undropped, err = Pyproject(&p); err != nil {
+		return nil, err
+	}
+	p.Drop = g.Drop
+	if g.Pyproject, err = Pyproject(&p); err != nil {
+		return nil, err
+	}
+	return g, nil
 }
 
-// choose runs pick on each of pinned, a few at once, and returns the
-// results in pinned's order, or every error, joined.
-func choose(ctx context.Context, c *PyPI, pinned []Pinned, pick func(context.Context, *PyPI, Pinned) (Locked, error)) ([]Locked, error) {
-	out := make([]Locked, len(pinned))
-	errs := make([]error, len(pinned))
-	slots := make(chan struct{}, fetchers)
-	var wg sync.WaitGroup
-	for i, p := range pinned {
-		wg.Go(func() {
-			slots <- struct{}{}
-			defer func() { <-slots }()
-			out[i], errs[i] = pick(ctx, c, p)
-		})
+// leaveOut returns deps without each requirement for a package out names.
+// A name that no requirement in deps has is an error, so one upstream has
+// dropped is not kept for nothing.
+func leaveOut(deps []string, out []LeaveOut) ([]string, error) {
+	var errs []error
+	for _, l := range out {
+		name := Normalize(l.Name)
+		n := len(deps)
+		deps = slices.DeleteFunc(deps, func(r string) bool { return requirementName(r) == name })
+		if len(deps) == n {
+			errs = append(errs, fmt.Errorf("%s leaves out %s, which upstream's requirements do not name: remove it", SourcesPath, l.Name))
+		}
 	}
-	wg.Wait()
-	return out, errors.Join(errs...)
+	return deps, errors.Join(errs...)
+}
+
+// requirementName is the package a normalised requirement names.
+func requirementName(r string) string {
+	return requirementLine.FindStringSubmatch(r)[1]
+}
+
+// requirements fetches the requirements file at u, which must be https at
+// a full commit, and each one its -r lines name, relative to it, and
+// returns their requirements, in order.
+func (up *Upstream) requirements(ctx context.Context, u string) ([]string, error) {
+	var out, seen []string
+	queue := []string{u}
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+		if slices.Contains(seen, cur) {
+			continue
+		}
+		if seen = append(seen, cur); len(seen) > maxIncludes {
+			return nil, fmt.Errorf("%s: its -r lines reach more than %d files", u, maxIncludes)
+		}
+		switch {
+		case !strings.HasPrefix(cur, "https://"):
+			return nil, fmt.Errorf("%s names %s, which is not https", SourcesPath, cur)
+		case !pinnedByCommit.MatchString(cur):
+			return nil, fmt.Errorf("%s names %s, at no full commit: name one by the Containerfile's ARG, as ${APP_COMMIT}", SourcesPath, cur)
+		}
+		text, err := up.get(ctx, cur)
+		if err != nil {
+			return nil, err
+		}
+		reqs, includes, err := ParseRequirements(text)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", cur, err)
+		}
+		out = append(out, reqs...)
+		base, err := url.Parse(cur)
+		if err != nil {
+			return nil, err
+		}
+		for _, inc := range includes {
+			ref, err := url.Parse(inc)
+			if err != nil {
+				return nil, fmt.Errorf("%s: -r %s: %w", cur, inc, err)
+			}
+			queue = append(queue, base.ResolveReference(ref).String())
+		}
+	}
+	return out, nil
+}
+
+// Lock resolves pyproject, the contents of pyproject.toml, with uv, in a
+// directory of its own that also holds lock, the uv.lock there is now,
+// nil for none, so that every version it allows stays. It returns the
+// uv.lock uv writes, and writes nothing in the repository, so a set uv
+// cannot resolve leaves every file as it was.
+func Lock(ctx context.Context, up *Upstream, pyproject, lock []byte) ([]byte, error) {
+	dir, err := os.MkdirTemp("", "divbast-pins-")
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = os.RemoveAll(dir) }() // a temporary copy, nothing to lose
+	if err := os.WriteFile(filepath.Join(dir, PyprojectPath), pyproject, 0o600); err != nil {
+		return nil, err
+	}
+	if lock != nil {
+		if err := os.WriteFile(filepath.Join(dir, LockPath), lock, 0o600); err != nil {
+			return nil, err
+		}
+	}
+	if err := up.UV.Lock(ctx, dir); err != nil {
+		return nil, err
+	}
+	return os.ReadFile(filepath.Join(dir, LockPath)) //nolint:gosec // G304: the file uv just wrote in this function's own directory
+}
+
+// CheckDrops fails if any of g's drops is no longer needed: it has uv
+// lock g.Undropped, keeping lock's versions, and each dropped package
+// must be in what uv resolves, so some package still requires it. A
+// resolve that fails is an error too: it cannot say.
+func CheckDrops(ctx context.Context, up *Upstream, g *Generated, lock []byte) error {
+	if len(g.Drop) == 0 {
+		return nil
+	}
+	undropped, err := Lock(ctx, up, g.Undropped, lock)
+	if err != nil {
+		return fmt.Errorf("resolve without %s's drop, to see each is still needed: %w", SourcesPath, err)
+	}
+	var stale []string
+	for _, n := range g.Drop {
+		if !bytes.Contains(undropped, []byte("[[package]]\nname = \""+n+"\"\n")) {
+			stale = append(stale, n)
+		}
+	}
+	if len(stale) > 0 {
+		return fmt.Errorf("%s: drop %s is no longer needed: no package of the set requires it, so take it out", SourcesPath, strings.Join(stale, ", "))
+	}
+	return nil
 }

@@ -8,8 +8,9 @@
 # version-arg), and the probe compares it with the version SABnzbd
 # reports. The commit is what the tag names: the fetch stage checks out
 # the commit, checks its signature, and checks the tag still names it.
-# go run ./cmd/divbast-pins reads the commit too, to lock the Python
-# packages SABnzbd's requirements.txt there asks for.
+# go run ./cmd/divbast-pins reads the commit too, through
+# python/sources.toml, to resolve the Python packages SABnzbd's
+# requirements.txt there asks for into uv.lock.
 ARG SABNZBD_VERSION=5.2.0RC3
 ARG SABNZBD_COMMIT=89000d5b3d4ad7e7dd605968f2cea727d629d47e
 # 7-Zip, from its own GitHub repository: Renovate moves the release and the
@@ -21,7 +22,7 @@ ARG SEVENZIP_COMMIT=d3296e39e1f1f92c7b41c0c3848e65640428d42d
 # user 65532, and pip, setuptools and wheel, which DHI ships in it and
 # nothing here runs. SABnzbd runs on its Python, from a venv built by the
 # -dev image's Python of the same release: Renovate moves the two in one
-# PR. Its version is also the Python the locks are generated for. CI
+# PR. Its version is also the Python the uv project is resolved for. CI
 # verifies its signature by Docker before anything is built, as it does
 # every stage's image below.
 ARG RUNTIME_IMAGE=dhi.io/python:3.15.2-debian13@sha256:404f224b8cd786c97582f346b37ad4ad4db88adf50854a2806f491a5b9e5d23f
@@ -133,27 +134,47 @@ RUN python3 tools/make_mo.py >/tmp/make_mo.log \
     && install -d /app \
     && cp -a /src /app/sabnzbd
 
-# The Python packages, from requirements.lock: the pure ones from their
-# wheels, and those with C or Rust code built from source here, against
-# DHI's OpenSSL and libraries. Every file is first fetched by the URL and
-# checked against the sha256 files.txt names, with curl and sha256sum, so
-# no package's code runs while the network is on: pip download would run
-# each source release's build backend to read its metadata. The Rust
+# The Python packages, from uv.lock, which divbast-pins has uv resolve
+# from python/sources.toml: uv, by digest, exports the app's packages and
+# the build backends, each with every sha256 the lock holds, and pip
+# fetches each file and checks it against them. The build backends come
+# as wheels alone, for this Python and architecture, and install into a
+# venv of their own, which never ships. The app's packages come as their
+# pure wheels, or else as their source releases, which are built here
+# against DHI's OpenSSL and libraries, never as a binary wheel. pip reads
+# each source release's metadata as it fetches it, which runs that
+# release's build backend, with the network on, from the build venv
+# alone: --no-build-isolation keeps pip from fetching any other. The Rust
 # crates of each source release that carries a Cargo.lock, cryptography's
 # and orjson's, are fetched with it, by cargo, which checks each against
-# that Cargo.lock.
+# that Cargo.lock. Each fetch gets three retries, 10s, 30s and 90s apart,
+# so one dropped connection does not cost the daily slot.
 FROM toolchain AS deps
-COPY python/files.txt python/requirements.lock python/build.lock /src/python/
+COPY --from=ghcr.io/astral-sh/uv:0.13.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af /uv /usr/local/bin/uv
+COPY pyproject.toml uv.lock python/pip_check.py /src/
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
+RUN --network=none export UV_NO_CACHE=1 UV_PYTHON_DOWNLOADS=never; \
+    uv export --project /src --frozen --no-emit-project --hashes --no-dev -o /src/app.txt; \
+    uv export --project /src --frozen --no-emit-project --hashes --only-group build -o /src/build.txt
 RUN retry() { \
         for delay in 10 30 90; do "$@" && return 0; sleep "${delay}"; done; \
         "$@"; \
     }; \
     install -d /dl; \
-    grep -v '^#' /src/python/files.txt | while read -r sha url; do \
-        retry curl -fsSL --proto '=https' --tlsv1.2 -o "/dl/${url##*/}" "${url}"; \
-        echo "${sha}  /dl/${url##*/}" | sha256sum -c --quiet -; \
-    done; \
+    retry python3 -m pip download --no-cache-dir --no-deps --require-hashes --only-binary=:all: -d /dl -r /src/build.txt
+RUN --network=none python3 -m venv /opt/build \
+    && /opt/build/bin/pip install --no-index --find-links /dl --no-deps --require-hashes -r /src/build.txt
+# --platform any with --implementation py and --abi none admits a pure
+# wheel alone, so a package with C or Rust code comes as its source
+# release; pip still reads each requirement's marker for this Python and
+# architecture.
+RUN retry() { \
+        for delay in 10 30 90; do "$@" && return 0; sleep "${delay}"; done; \
+        "$@"; \
+    }; \
+    export PATH="/opt/build/bin:${PATH}"; \
+    retry /opt/build/bin/pip download --no-cache-dir --no-deps --require-hashes \
+        --no-build-isolation --platform any --implementation py --abi none -d /dl -r /src/app.txt; \
     export CARGO_HOME=/cargo; \
     for sdist in /dl/*.tar.gz; do \
         listing=$(tar -tzf "${sdist}"); \
@@ -165,26 +186,27 @@ RUN retry() { \
             rm -rf "/tmp/${top:?}"; \
         fi; \
     done
-# The build backends, from build.lock, into a venv of their own, which
-# never ships. Then, with no network at all, every source release into a
-# wheel, cffi and the pycparser it needs first, since cryptography's build
-# calls on cffi. --check-build-dependencies holds each build to what its
-# pyproject.toml asks for, from that venv, whose bin/ comes first on PATH,
-# since maturin and cmake are run as programs.
-RUN --network=none python3 -m venv /opt/build \
-    && /opt/build/bin/pip install --no-index --find-links /dl --no-deps --require-hashes -r /src/python/build.lock \
-    && /opt/build/bin/pip wheel --no-index --no-deps --no-build-isolation --check-build-dependencies \
-        -w /wheels /dl/cffi-*.tar.gz \
-    && /opt/build/bin/pip install --no-index --no-deps /wheels/cffi-*.whl /dl/pycparser-*.whl
+# Then, with no network at all, every source release into a wheel: cffi
+# first, into the build venv too, since cryptography's build calls it,
+# with the build group's pycparser. --check-build-dependencies holds each
+# build to what its pyproject.toml asks for, from the build venv, whose
+# bin/ comes first on PATH, since maturin and cmake are run as programs.
+# cryptography builds against DHI's OpenSSL, never one it vendors.
+RUN --network=none PATH="/opt/build/bin:${PATH}" /opt/build/bin/pip wheel --no-index --no-deps --no-build-isolation \
+        --check-build-dependencies -w /wheels /dl/cffi-*.tar.gz \
+    && /opt/build/bin/pip install --no-index --no-deps /wheels/cffi-*.whl
 RUN --network=none PATH="/opt/build/bin:${PATH}" CARGO_HOME=/cargo CARGO_NET_OFFLINE=true OPENSSL_NO_VENDOR=1 \
     /opt/build/bin/pip wheel --no-index --find-links /dl --no-deps --no-build-isolation --check-build-dependencies \
-        --require-hashes -w /wheels -r /src/python/requirements.lock
+        --require-hashes -w /wheels -r /src/app.txt
 # The app's venv, at the path it has in the runtime, with no pip of its
 # own: every wheel installed into it by the build venv's pip, then pip's
-# own check that each package's requirements are met there.
+# own check that each package's requirements are met there, judged by
+# python/pip_check.py: a missing package passes only if pyproject.toml's
+# override-dependencies drops it, from python/sources.toml's drop, as uv
+# did; any other answer of pip's fails.
 RUN --network=none python3 -m venv --without-pip /app/venv \
     && /opt/build/bin/pip --python /app/venv/bin/python install --no-index --no-deps /wheels/*.whl \
-    && /opt/build/bin/pip --python /app/venv/bin/python check \
+    && python3 -I /src/pip_check.py /src/pyproject.toml /opt/build/bin/pip --python /app/venv/bin/python check \
     && site=$(/app/venv/bin/python -c 'import sysconfig; print(sysconfig.get_path("purelib"))') \
     && for tool in pip setuptools wheel; do \
         if [[ -e "${site}/${tool}" ]]; then echo "ERROR: the venv holds ${tool}" >&2; exit 1; fi; \
