@@ -163,7 +163,7 @@
         {"package": "pkgconf=1.8.1-4+deb13u0+dhi1", "sha256": "6119a72a67281bd265b24c516ec2ff929625fa8681ef34a1bc00da5485727062"},
         {"package": "rustc=1.100.1-1", "sha256": "2f1907ace3112c32ec024cd32d919e8939a65b7a4ceb9b6d007bd451149bbb1a"}
       ],
-      "inputs": "sha256:eeba3e82af381a6a42babf5c160e5ac0cb4e065d823ceaab5bd581669810a0e7"
+      "inputs": "sha256:f6bc48e9bb2025909bdd3ab7aee8468812daa944ea13479d9f7426cd66d40cf2"
     }
   }
 }
