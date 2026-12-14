@@ -503,7 +503,11 @@ The image's Python packages are a uv project. `python/sources.toml`
 names SABnzbd's `requirements.txt`, by the commit the Containerfile
 builds; notify2, which the image leaves out, since desktop
 notifications need a desktop session a container does not have; and the
-build tools the source releases need, which never ship.
+build tools no source release names, which never ship. The rest of the
+build tools are what each source release `uv.lock` takes asks for in its
+own `[build-system]`, which the command reads from the release itself,
+so every Renovate pull request that moves `uv.lock` runs it too, and the
+build tools move with the release.
 `pyproject.toml` is generated from it: SABnzbd's pins and ranges, as they
 are, and no release under 3 days old; uv resolves what they leave out.
 Renovate moves a package within those ranges alone, so it proposes
@@ -529,8 +533,8 @@ gh variable set SABNZBD_AUTOMERGE --body disabled
   `python/sources.toml` and SABnzbd's requirements, and has uv lock it
   into `uv.lock`, keeping each version the lock holds that still fits. It
   also sets `ty.toml`'s `python-version` to the Containerfile's Python.
-  Renovate runs it in each pull request that moves SABnzbd or the DHI
-  Python. uv and its Python come from `mise.toml`.
+  Renovate runs it in each pull request that moves SABnzbd, the DHI
+  Python or `uv.lock`. uv and its Python come from `mise.toml`.
 
 ## AI/LLM Disclosure
 
