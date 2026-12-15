@@ -224,14 +224,22 @@ and the suite holds it:
   Python, and has uv lock it, keeping each locked version that still
   fits: SABnzbd's `requirements.txt` at `SABNZBD_COMMIT`, normalised,
   less `leave_out`'s packages, then `extra`'s, as the dependencies;
-  `build` as the dependency group build; `requires-python` the DHI
+  as the dependency group build, what each source release `uv.lock`
+  takes (a package with no pure wheel) asks for in its `[build-system]`
+  requires, read from the release, checked by its sha256 and never run,
+  markers judged for the image's Linux CPython, each backend's asks and
+  `build`'s met together in one range, a backend the image builds from
+  source itself (cffi) left out and its locked release held to them, and
+  asks no release meets together an error naming both; it locks again
+  until that group stays; `requires-python` the DHI
   Python's minor; `[tool.uv] exclude-newer = "3 days"`; `environments`
   CPython on Linux alone, so the Windows and macOS lines never resolve;
   and `override-dependencies`, each of `drop`'s packages under the marker
   `sys_platform == 'never'`, so uv never resolves it. It also sets
   `ty.toml`'s `python-version`. It writes every file or none: a fetch or
   uv that fails leaves each as it was. `just lint` runs it with `-check`,
-  which prints a diff of each stale file, and runs `uv lock --check
+  which prints a diff of each stale file, the build group read from the
+  committed lock's source releases, and runs `uv lock --check
   --offline`. It needs the network, and uv and Python from `mise.toml`,
   whose `core:python` is the DHI Python's release
 - **uv resolves what SABnzbd's list leaves out**: cryptography, which it
@@ -248,15 +256,15 @@ and the suite holds it:
   caught. A drop the project's own dependencies name fails, and so does
   one no package requires any more: after locking, the tool has uv resolve
   the set without the overrides, and each drop must be in that resolve.
-  `build` holds the build backends, each with a comment saying what it
-  builds and a lower bound, the oldest release its source asks for, named
-  in that comment: Renovate's pep621 manager skips a dependency with no
-  version, which would leave it to lock file maintenance. It also holds
-  any upper bound a source build needs that its sdist alone states:
-  setuptools at 82.0.1 or older, for httptools 0.9.0, and maturin below 2,
-  for cryptography and orjson. Lift each when its source takes a newer
-  one. SABnzbd's own lines stay as it wrote them, unversioned ones
-  included, such as `puremagic`: lock file maintenance moves those
+  `build` holds only what no source release's `[build-system]` names,
+  each with a comment saying why: cmake, which scikit-build-core runs as
+  a program; pycparser, for cffi, built first into the build venv
+  without its dependencies; and vcs-versioning's bound past its
+  pre-release. Every bound a source release states, setuptools at 82.0.1
+  or older for httptools 0.9.0 and maturin below 2 for cryptography and
+  orjson among them, is written by the tool and moves with the release
+  the lock takes. SABnzbd's own lines stay as it wrote them, unversioned
+  ones included, such as `puremagic`: lock file maintenance moves those
 - **A set uv cannot resolve fails with uv's own message**, and nothing is
   written. A yanked release is uv's to refuse, unless a requirement pins
   it with `==`
@@ -281,6 +289,8 @@ input and merges it once every check passes, while `SABNZBD_AUTOMERGE` is
 - the Python packages in `uv.lock`, by Renovate's pep621 manager, within
   `pyproject.toml`'s ranges alone (`rangeStrategy` `in-range-only`), and
   the whole lock by lock-file maintenance, on the org preset's schedule;
+  each runs `go run ./cmd/divbast-pins` as a post-upgrade task, so the
+  build group follows the source releases the lock moves to;
 - the DHI images, the Python runtime and `-dev` grouped by the app
   preset, and the toolchain stage's DHI packages, from divbast/renovate-config's
   manager over `apt.toml`, grouped there;
@@ -291,8 +301,8 @@ input and merges it once every check passes, while `SABNZBD_AUTOMERGE` is
   byte-for-byte copy of ci's, which `go-lint` checks.
 
 Renovate proposes no range past what `pyproject.toml` gives, which
-`divbast-pins` would put back. A PR that moves SABnzbd or the DHI Python
-runs `go run ./cmd/divbast-pins` as a post-upgrade task, with uv
+`divbast-pins` would put back. A PR that moves SABnzbd, the DHI Python
+or `uv.lock` runs `go run ./cmd/divbast-pins` as a post-upgrade task, with uv
 installed, which ci's `RENOVATE_ALLOWED_COMMANDS` allows, so
 `pyproject.toml` and `uv.lock` move with it, a new Python minor's
 included. A new SABnzbd whose requirements no versions meet fails that
