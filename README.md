@@ -445,7 +445,7 @@ SABnzbd listens on 127.0.0.1 alone, and Kubernetes restarts it.
 
 ## The pipeline
 
-Every pull request and push to main runs divbast/ci's `app-check.yml`: lint
+Every pull request, and the merge queue before each merge, runs divbast/ci's `app-check.yml`: lint
 (the Go code, the Containerfile, the workflows, REUSE, the Python helpers,
 and the Python project against SABnzbd's requirements), a build for amd64
 and arm64 once every image the build starts from is verified, the
@@ -476,8 +476,8 @@ it, as it does every package.
 
 ## Dependency updates
 
-Renovate opens a pull request for each new input, and merges it once
-every check passes:
+Renovate opens a pull request for each new input, and, once every check passes, adds it to the
+merge queue of `main`, which tests it on top of `main` and merges it:
 
 - each new SABnzbd tag on develop, with its commit; the fetch stage checks
   the commit's signature. A release signed by any other key stops at its

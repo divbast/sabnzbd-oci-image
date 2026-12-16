@@ -276,7 +276,7 @@ and the suite holds it:
 ## Dependency updates
 
 Renovate, through divbast/ci's `renovate.yml`, opens a PR for each new
-input and merges it once every check passes, while `SABNZBD_AUTOMERGE` is
+input and, once every check passes, adds it to main's merge queue, which tests it on top of main and merges it, while `SABNZBD_AUTOMERGE` is
 `enabled`:
 
 - SABnzbd's GitHub releases, pre-releases included, every tag on develop,
