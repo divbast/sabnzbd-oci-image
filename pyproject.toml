@@ -73,7 +73,6 @@ build = [
     "pycparser>=3.12",
     "scikit-build-core>=0.10",
     "setuptools>=80.9.0,<=82.0.1",
-    "vcs-versioning>=2.5.0",
 ]
 
 [tool.uv]

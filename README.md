@@ -36,7 +36,7 @@ Debian repository alone.
   holds. Each file is fetched and checked against the sha256s `uv.lock`
   names; then, with no network, the pure-Python packages are installed
   from their wheels, and the ones with C or Rust code (sabctools, CT3,
-  cffi, httptools, cryptography, ujson, orjson and PyYAML) are built from
+  cffi, httptools, cryptography and PyYAML) are built from
   source, against the image's own OpenSSL and libraries. A source
   release's own build tool runs once while the network is on, as the
   file is fetched, to read its metadata, from a build venv that holds
