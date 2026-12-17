@@ -11,8 +11,8 @@
 # go run ./cmd/divbast-pins reads the commit too, through
 # python/sources.toml, to resolve the Python packages SABnzbd's
 # requirements.txt there asks for into uv.lock.
-ARG SABNZBD_VERSION=5.2.0RC3
-ARG SABNZBD_COMMIT=89000d5b3d4ad7e7dd605968f2cea727d629d47e
+ARG SABNZBD_VERSION=5.2.0
+ARG SABNZBD_COMMIT=12237bd1914b0beedf1cbd4a57d46dace3f9e5fd
 # 7-Zip, from its own GitHub repository: Renovate moves the release and the
 # commit its tag names in one PR, adjacent and in this order. The 7zz stage
 # fetches the commit and checks the tag still names it.
@@ -145,8 +145,8 @@ RUN python3 tools/make_mo.py >/tmp/make_mo.log \
 # each source release's metadata as it fetches it, which runs that
 # release's build backend, with the network on, from the build venv
 # alone: --no-build-isolation keeps pip from fetching any other. The Rust
-# crates of each source release that carries a Cargo.lock, cryptography's
-# and orjson's, are fetched with it, by cargo, which checks each against
+# crates of each source release that carries a Cargo.lock, cryptography's,
+# are fetched with it, by cargo, which checks each against
 # that Cargo.lock. Each fetch gets three retries, 10s, 30s and 90s apart,
 # so one dropped connection does not cost the daily slot.
 FROM toolchain AS deps

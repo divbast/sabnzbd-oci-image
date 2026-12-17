@@ -170,8 +170,7 @@ and the suite holds it:
   as its source release, never a binary wheel. pip reads each source
   release's metadata as it fetches it, which runs its build backend with
   the network on, from the build venv alone. The Rust crates of
-  cryptography and orjson are fetched by cargo, checked by each
-  `Cargo.lock`. Everything after runs with `--network=none`: cffi builds
+  cryptography are fetched by cargo, checked by its `Cargo.lock`. Everything after runs with `--network=none`: cffi builds
   first, into the build venv too, since cryptography's build calls it;
   then every source release with `--no-build-isolation
   --check-build-dependencies`; cryptography against DHI's OpenSSL
@@ -258,11 +257,10 @@ and the suite holds it:
   the set without the overrides, and each drop must be in that resolve.
   `build` holds only what no source release's `[build-system]` names,
   each with a comment saying why: cmake, which scikit-build-core runs as
-  a program; pycparser, for cffi, built first into the build venv
-  without its dependencies; and vcs-versioning's bound past its
-  pre-release. Every bound a source release states, setuptools at 82.0.1
-  or older for httptools 0.9.0 and maturin below 2 for cryptography and
-  orjson among them, is written by the tool and moves with the release
+  a program; and pycparser, for cffi, built first into the build venv
+  without its dependencies. Every bound a source release states,
+  setuptools at 82.0.1 or older for httptools 0.9.0 and maturin below 2
+  for cryptography among them, is written by the tool and moves with the release
   the lock takes. SABnzbd's own lines stay as it wrote them, unversioned
   ones included, such as `puremagic`: lock file maintenance moves those
 - **A set uv cannot resolve fails with uv's own message**, and nothing is

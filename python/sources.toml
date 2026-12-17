@@ -35,10 +35,10 @@ drop = []
 # with no pure wheel, and writes what its pyproject.toml's [build-system]
 # requires into the dependency group build, installed into the build venv
 # alone, from their wheels, which never ship: each backend's asks met
-# together in one range, as Cython, maturin, scikit-build-core,
-# setuptools and setuptools-scm are. So only what no source release names
-# is here, each with its reason: uv resolves the backends' own
-# requirements, such as packaging and pathspec, from their wheels.
+# together in one range, as Cython, maturin, scikit-build-core and
+# setuptools are. So only what no source release names is here, each
+# with its reason: uv resolves the backends' own requirements, such as
+# packaging and pathspec, from their wheels.
 build = [
     # sabctools, through scikit-build-core, since Docker Hardened Images
     # have no cmake: scikit-build-core runs it as a program, and
@@ -50,8 +50,4 @@ build = [
     # requirement goes here. cffi 2.1.1 names pycparser with no version:
     # SABnzbd's own pin
     "pycparser>=3.12",
-    # ujson, through setuptools-scm 10.3.4, which asks for vcs-versioning
-    # >=2.5.0.dev0,<3; the bound leaves out the pre-release, so uv never
-    # takes one
-    "vcs-versioning>=2.5.0",
 ]

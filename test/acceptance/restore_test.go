@@ -6,6 +6,7 @@ package acceptance
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"mime/multipart"
 	"net/http"
@@ -79,7 +80,12 @@ func TestBackupRestore(t *testing.T) {
 
 	resp, err := restore(t, s, nativeBackup)
 	harness.Answers(t, "the backup upload", http.StatusOK, resp, err)
-	if err != nil || !strings.Contains(string(resp.Body), `"success":true`) {
+	var restored struct {
+		Value struct {
+			Success bool `json:"success"`
+		} `json:"value"`
+	}
+	if err != nil || json.Unmarshal(resp.Body, &restored) != nil || !restored.Value.Success {
 		t.Fatalf("SABnzbd refused the backup: %s", harness.Clip(string(resp.Body)))
 	}
 	api(t, s, key, url.Values{"mode": {"restart"}}, nil)
