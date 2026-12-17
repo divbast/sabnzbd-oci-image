@@ -274,7 +274,7 @@ RUN make -j"$(nproc)" -f ../../cmpl_gcc.mak DISABLE_RAR=1 \
 # can match it by.
 FROM toolchain AS sbom
 ARG SEVENZIP_VERSION
-COPY --from=ghcr.io/divbast/unrar:latest@sha256:eda0f5388061fe4af74966b7e60e9b2152bfb1890335b0586b783cdc71abd478 /records/sbom.cdx.json /tmp/sbom/unrar.cdx.json
+COPY --from=ghcr.io/divbast/unrar:latest@sha256:862ce261a21d7b1987e94de0d308a593b26ed4a37c7f58ce0d887ed5ace7a5f7 /records/sbom.cdx.json /tmp/sbom/unrar.cdx.json
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 RUN install -d /out \
     && python3 - "${SEVENZIP_VERSION}" >/out/sbom.cdx.json <<'EOF'
@@ -308,7 +308,7 @@ EOF
 
 # The image's own command: it writes SABnzbd's first settings, then becomes
 # SABnzbd, and is the HEALTHCHECK's probe. Static, on the standard library.
-FROM dhi.io/golang:1.27.5-debian13-dev@sha256:4f8f4c151b5db4a1500c6bdce24baba3b83a1893876d2388b29834592abd0dea AS probe
+FROM dhi.io/golang:1.27.5-debian13-dev@sha256:6356c7d4a29f73fa8f2c3cf5374398630f215ffe67a544f8f1042db4c092f782 AS probe
 ARG SABNZBD_VERSION
 WORKDIR /src
 # go.mod's replace names ./.ci, which the build context leaves out: the
@@ -331,10 +331,10 @@ COPY --from=deps /app/sabnzbd /app/sabnzbd
 # unrar, RARLAB's own, built once in divbast/native-tools from its source and
 # attested there: ci's divbast-verify-images checks the attestation of this
 # digest before the image builds, and Renovate moves the digest
-COPY --from=ghcr.io/divbast/unrar:latest@sha256:eda0f5388061fe4af74966b7e60e9b2152bfb1890335b0586b783cdc71abd478 --chmod=0755 /unrar /usr/local/bin/unrar
+COPY --from=ghcr.io/divbast/unrar:latest@sha256:862ce261a21d7b1987e94de0d308a593b26ed4a37c7f58ce0d887ed5ace7a5f7 --chmod=0755 /unrar /usr/local/bin/unrar
 COPY --from=sevenzip /out/7zz /usr/local/bin/7zz
 # The licences unrar and 7-Zip ship under, beside the binaries' own notices
-COPY --from=ghcr.io/divbast/unrar:latest@sha256:eda0f5388061fe4af74966b7e60e9b2152bfb1890335b0586b783cdc71abd478 /doc/unrar /usr/local/share/doc/unrar
+COPY --from=ghcr.io/divbast/unrar:latest@sha256:862ce261a21d7b1987e94de0d308a593b26ed4a37c7f58ce0d887ed5ace7a5f7 /doc/unrar /usr/local/share/doc/unrar
 COPY --from=sevenzip /out/doc /usr/local/share/doc/7zip
 COPY --from=sbom /out/sbom.cdx.json /usr/local/share/divbast/sbom.cdx.json
 COPY --from=probe /out/divbast-sabnzbd /usr/local/bin/divbast-sabnzbd
