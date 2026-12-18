@@ -308,7 +308,7 @@ EOF
 
 # The image's own command: it writes SABnzbd's first settings, then becomes
 # SABnzbd, and is the HEALTHCHECK's probe. Static, on the standard library.
-FROM dhi.io/golang:1.27.5-debian13-dev@sha256:ce2101c7fba0ea14acfb058fb71429d0116d1b9ea847c5cec7dacc356584685f AS probe
+FROM dhi.io/golang:1.27.5-debian13-dev@sha256:96d806c2db501bfef331362e2e63e046978fe86702beae0024cf0b243eb03bbd AS probe
 ARG SABNZBD_VERSION
 WORKDIR /src
 # go.mod's replace names ./.ci, which the build context leaves out: the
