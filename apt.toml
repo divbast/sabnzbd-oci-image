@@ -15,11 +15,11 @@
 [index]
 url = "https://dhi.io/deb/debian/main"
 suite = "trixie"
-date = "20261217111206"
+date = "20261218000000"
 
 [[stage]]
 name = "toolchain"
-image = "dhi.io/python:3.15.3-debian13-dev@sha256:50a78eb4168744687a8850f1ed0d721fd3e7ca61fe803a1bfab846b5055e6f2f"
+image = "dhi.io/python:3.15.3-debian13-dev@sha256:40b5194d765b7b66a1cd67ba4e5cae5809fe93f79a0f20a7af30a0d3e6bf377c"
 kind = "install"
 packages = [
   "binutils=2.44-3+deb13u0+dhi10",
