@@ -334,9 +334,9 @@ task, with uv's own message.
   does, with `DHI_USERNAME` and `DHI_TOKEN` set
 - `just acceptance`, `just test`: the suite, under `ENGINE`, through
   `divbast-testcount`
-- `just lint`: every lint gate, with `python-lint`: ruff and ty over
-  `python/pip_check.py` and the import test's script, then
-  `just ci-tools` and `.ci/bin/divbast-pins -C . -check`. Needs Docker,
+- `just lint`: every lint gate: `app-lint` runs
+  `.ci/bin/divbast-pins -C . -check`, and `python-lint` runs ruff and ty
+  over `python/pip_check.py` and the import test's script. Needs Docker,
   logged in to dhi.io, for `docker build --check`, and the network
 - `just archive`, `just scan`: the image as an OCI archive, then
   `divbast-scan` over it and the published `:latest`
