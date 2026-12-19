@@ -494,8 +494,8 @@ passes, adds it to the merge queue of `main`, which tests it on top of
 - the Docker Hardened Images, the Python runtime and its `-dev` image
   together, and the toolchain stage's packages.
 
-A pull request that moves SABnzbd or the DHI Python runs
-`go run ./cmd/divbast-pins` too, which writes `pyproject.toml` again from
+A pull request that moves SABnzbd or the DHI Python runs divbast/ci's
+`divbast-pins` too, which writes `pyproject.toml` again from
 SABnzbd's requirements at the new commit and has uv lock it into
 `uv.lock`, so they move together. A set of requirements that no versions
 meet fails that command, with uv's own message, so its pull request never
@@ -531,12 +531,14 @@ gh variable set SABNZBD_AUTOMERGE --body disabled
   the acceptance suite, under the engine `ENGINE` names.
 - `just lint` runs every lint gate, the Python project's included, which
   needs the network.
-- `go run ./cmd/divbast-pins` writes `pyproject.toml` from
+- `go run ./cmd/divbast-ci-checkout`, then
+  `go -C .ci run ./cmd/divbast-pins -C ..`, runs divbast/ci's
+  `divbast-pins`, which writes `pyproject.toml` from
   `python/sources.toml` and SABnzbd's requirements, and has uv lock it
   into `uv.lock`, keeping each version the lock holds that still fits. It
   also sets `ty.toml`'s `python-version` to the Containerfile's Python.
   Renovate runs it in each pull request that moves SABnzbd, the DHI
-  Python or `uv.lock`. uv and its Python come from `mise.toml`.
+  Python, `uv.lock` or divbast/ci. uv and its Python come from `mise.toml`.
 
 ## AI/LLM Disclosure
 

@@ -8,7 +8,7 @@
 # version-arg), and the probe compares it with the version SABnzbd
 # reports. The commit is what the tag names: the fetch stage checks out
 # the commit, checks its signature, and checks the tag still names it.
-# go run ./cmd/divbast-pins reads the commit too, through
+# divbast/ci's divbast-pins reads the commit too, through
 # python/sources.toml, to resolve the Python packages SABnzbd's
 # requirements.txt there asks for into uv.lock.
 ARG SABNZBD_VERSION=5.2.0
