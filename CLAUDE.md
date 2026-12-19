@@ -225,8 +225,8 @@ and the suite holds it:
   has uv lock it, keeping each locked version that still fits:
   SABnzbd's `requirements.txt` at `SABNZBD_COMMIT`, normalised, less
   `leave_out`'s packages, then `extra`'s, as the dependencies; as the
-  dependency group build, what each source release `uv.lock`
-  takes (a package with no pure wheel) asks for in its `[build-system]`
+  dependency group build, what each source release `uv.lock` takes (a
+  package with no pure wheel) asks for in its `[build-system]`
   requires, read from the release, checked by its sha256 and never run,
   markers judged for the image's Linux CPython, each backend's asks and
   `build`'s met together in one range, a backend the image builds from
@@ -247,31 +247,32 @@ and the suite holds it:
   leaves unpinned, takes the newest release in its range, and tzdata,
   which python-dateutil requires, comes in as python-dateutil's
   requirement. SABnzbd's `==` pins stand as they are
-- **`python/sources.toml`** is read strictly, with BurntSushi/toml: an
-  unknown key, a missing list, or an `extra`, `leave_out` or `drop` with
-  no reason fails. `leave_out` names notify2: desktop notifications over
-  D-Bus, which need a desktop session and `DISPLAY`, which a container has
-  neither of; SABnzbd imports it only inside a `try`, and notify2 cannot
-  import without dbus-python, which SABnzbd's list leaves out. A
-  `leave_out` upstream's list no longer names fails, so a stale one is
-  caught. A drop the project's own dependencies name fails, and so does
-  one no package requires any more: after locking, the tool has uv resolve
-  the set without the overrides, and each drop must be in that resolve.
-  `build` holds only what no source release's `[build-system]` names,
-  each with a comment saying why: cmake, which scikit-build-core runs as
-  a program; and pycparser, for cffi, built first into the build venv
-  without its dependencies. Every bound a source release states,
-  setuptools at 82.0.1 or older for httptools 0.9.0 and maturin below 2
-  for cryptography among them, is written by the tool and moves with the release
-  the lock takes. SABnzbd's own lines stay as it wrote them, unversioned
-  ones included, such as `puremagic`: lock file maintenance moves those
+- **`python/sources.toml`** is read strictly by divbast/ci's
+  `divbast-pins`: an unknown key, a missing list, or an `extra`,
+  `leave_out` or `drop` with no reason fails. `leave_out` names notify2:
+  desktop notifications over D-Bus, which need a desktop session and
+  `DISPLAY`, which a container has neither of; SABnzbd imports it only
+  inside a `try`, and notify2 cannot import without dbus-python, which
+  SABnzbd's list leaves out. A `leave_out` upstream's list no longer names
+  fails, so a stale one is caught. A drop the project's own dependencies
+  name fails, and so does one no package requires any more: after locking,
+  the tool has uv resolve the set without the overrides, and each drop
+  must be in that resolve. `build` holds only what no source release's
+  `[build-system]` names, each with a comment saying why: cmake, which
+  scikit-build-core runs as a program; and pycparser, for cffi, built
+  first into the build venv without its dependencies. Every bound a source
+  release states, setuptools at 82.0.1 or older for httptools 0.9.0 and
+  maturin below 2 for cryptography among them, is written by the tool and
+  moves with the release the lock takes. SABnzbd's own lines stay as it
+  wrote them, unversioned ones included, such as `puremagic`: lock file
+  maintenance moves those
 - **A set uv cannot resolve fails with uv's own message**, and nothing is
   written. A yanked release is uv's to refuse, unless a requirement pins
   it with `==`
 - **A new minor of DHI's Python moves the project**, in the DHI Python
-  PR, which runs divbast-pins as a post-upgrade task, and
-  in which mise's `core:python` moves too: `requires-python`, `uv.lock`
-  and `ty.toml`'s `python-version` all follow the Containerfile's Python
+  PR, which runs divbast-pins as a post-upgrade task, and in which
+  mise's `core:python` moves too: `requires-python`, `uv.lock` and
+  `ty.toml`'s `python-version` all follow the Containerfile's Python
 
 ## Dependency updates
 
@@ -358,8 +359,7 @@ task, with uv's own message.
 - **Go is modern and idiomatic, on the standard library alone**, under
   ci's `go/golangci.yml`; the image's own command imports nothing but
   the standard library. The build's Python, `python/pip_check.py`, is
-  under ruff and ty, and
-  `python/pipcheck_test.go` tests it
+  under ruff and ty, and `python/pipcheck_test.go` tests it
 - A test that has never failed proves nothing: when adding one, break what
   it guards and watch it fail
 - REUSE-compliant SPDX headers on every file. This repository is
