@@ -218,13 +218,15 @@ and the suite holds it:
 ## Python dependencies
 
 - **The image's Python set is a uv project**: `pyproject.toml` and
-  `uv.lock` at the root. **`go run ./cmd/divbast-pins`** writes
-  `pyproject.toml` from `python/sources.toml` and the Containerfile's DHI
-  Python, and has uv lock it, keeping each locked version that still
-  fits: SABnzbd's `requirements.txt` at `SABNZBD_COMMIT`, normalised,
-  less `leave_out`'s packages, then `extra`'s, as the dependencies;
-  as the dependency group build, what each source release `uv.lock`
-  takes (a package with no pure wheel) asks for in its `[build-system]`
+  `uv.lock` at the root. **divbast/ci's `divbast-pins`**, run with
+  `go run ./cmd/divbast-ci-checkout` and then
+  `go -C .ci run ./cmd/divbast-pins -C ..`, writes `pyproject.toml`
+  from `python/sources.toml` and the Containerfile's DHI Python, and
+  has uv lock it, keeping each locked version that still fits:
+  SABnzbd's `requirements.txt` at `SABNZBD_COMMIT`, normalised, less
+  `leave_out`'s packages, then `extra`'s, as the dependencies; as the
+  dependency group build, what each source release `uv.lock` takes (a
+  package with no pure wheel) asks for in its `[build-system]`
   requires, read from the release, checked by its sha256 and never run,
   markers judged for the image's Linux CPython, each backend's asks and
   `build`'s met together in one range, a backend the image builds from
@@ -245,31 +247,32 @@ and the suite holds it:
   leaves unpinned, takes the newest release in its range, and tzdata,
   which python-dateutil requires, comes in as python-dateutil's
   requirement. SABnzbd's `==` pins stand as they are
-- **`python/sources.toml`** is read strictly, with BurntSushi/toml: an
-  unknown key, a missing list, or an `extra`, `leave_out` or `drop` with
-  no reason fails. `leave_out` names notify2: desktop notifications over
-  D-Bus, which need a desktop session and `DISPLAY`, which a container has
-  neither of; SABnzbd imports it only inside a `try`, and notify2 cannot
-  import without dbus-python, which SABnzbd's list leaves out. A
-  `leave_out` upstream's list no longer names fails, so a stale one is
-  caught. A drop the project's own dependencies name fails, and so does
-  one no package requires any more: after locking, the tool has uv resolve
-  the set without the overrides, and each drop must be in that resolve.
-  `build` holds only what no source release's `[build-system]` names,
-  each with a comment saying why: cmake, which scikit-build-core runs as
-  a program; and pycparser, for cffi, built first into the build venv
-  without its dependencies. Every bound a source release states,
-  setuptools at 82.0.1 or older for httptools 0.9.0 and maturin below 2
-  for cryptography among them, is written by the tool and moves with the release
-  the lock takes. SABnzbd's own lines stay as it wrote them, unversioned
-  ones included, such as `puremagic`: lock file maintenance moves those
+- **`python/sources.toml`** is read strictly by divbast/ci's
+  `divbast-pins`: an unknown key, a missing list, or an `extra`,
+  `leave_out` or `drop` with no reason fails. `leave_out` names notify2:
+  desktop notifications over D-Bus, which need a desktop session and
+  `DISPLAY`, which a container has neither of; SABnzbd imports it only
+  inside a `try`, and notify2 cannot import without dbus-python, which
+  SABnzbd's list leaves out. A `leave_out` upstream's list no longer names
+  fails, so a stale one is caught. A drop the project's own dependencies
+  name fails, and so does one no package requires any more: after locking,
+  the tool has uv resolve the set without the overrides, and each drop
+  must be in that resolve. `build` holds only what no source release's
+  `[build-system]` names, each with a comment saying why: cmake, which
+  scikit-build-core runs as a program; and pycparser, for cffi, built
+  first into the build venv without its dependencies. Every bound a source
+  release states, setuptools at 82.0.1 or older for httptools 0.9.0 and
+  maturin below 2 for cryptography among them, is written by the tool and
+  moves with the release the lock takes. SABnzbd's own lines stay as it
+  wrote them, unversioned ones included, such as `puremagic`: lock file
+  maintenance moves those
 - **A set uv cannot resolve fails with uv's own message**, and nothing is
   written. A yanked release is uv's to refuse, unless a requirement pins
   it with `==`
 - **A new minor of DHI's Python moves the project**, in the DHI Python
-  PR, which runs `go run ./cmd/divbast-pins` as a post-upgrade task, and
-  in which mise's `core:python` moves too: `requires-python`, `uv.lock`
-  and `ty.toml`'s `python-version` all follow the Containerfile's Python
+  PR, which runs divbast-pins as a post-upgrade task, and in which
+  mise's `core:python` moves too: `requires-python`, `uv.lock` and
+  `ty.toml`'s `python-version` all follow the Containerfile's Python
 
 ## Dependency updates
 
@@ -288,8 +291,8 @@ tests it on top of main and merges it, while `SABNZBD_AUTOMERGE` is
 - the Python packages in `uv.lock`, by Renovate's pep621 manager, within
   `pyproject.toml`'s ranges alone (`rangeStrategy` `in-range-only`), and
   the whole lock by lock-file maintenance, on the org preset's schedule;
-  each runs `go run ./cmd/divbast-pins` as a post-upgrade task, so the
-  build group follows the source releases the lock moves to;
+  each runs divbast-pins as a post-upgrade task, so the build group
+  follows the source releases the lock moves to;
 - the DHI images, the Python runtime and `-dev` grouped by the app
   preset, and the toolchain stage's DHI packages, from divbast/renovate-config's
   manager over `apt.toml`, grouped there;
@@ -297,11 +300,14 @@ tests it on top of main and merges it, while `SABNZBD_AUTOMERGE` is
   `apt.toml`, the images' included, runs `go run ./cmd/divbast-ci-checkout`
   and `go -C .ci run ./cmd/divbast-apt-lock -C ..`, so `apt.lock.json`
   moves in the same PR. `cmd/divbast-ci-checkout/main.go` is a
-  byte-for-byte copy of ci's, which `go-lint` checks.
+  byte-for-byte copy of ci's, which `go-lint` checks;
+- divbast/ci's pins in the workflows. That PR runs divbast-pins too, so
+  the generated files follow a new divbast-pins in the same PR.
 
 Renovate proposes no range past what `pyproject.toml` gives, which
 `divbast-pins` would put back. A PR that moves SABnzbd, the DHI Python
-or `uv.lock` runs `go run ./cmd/divbast-pins` as a post-upgrade task, with uv
+or `uv.lock` runs `go run ./cmd/divbast-ci-checkout` and then
+`go -C .ci run ./cmd/divbast-pins -C ..` as post-upgrade tasks, with uv
 installed, which ci's `RENOVATE_ALLOWED_COMMANDS` allows, so
 `pyproject.toml` and `uv.lock` move with it, a new Python minor's
 included. A new SABnzbd whose requirements no versions meet fails that
@@ -313,7 +319,8 @@ task, with uv's own message.
   every workflow pins: the reusable workflows, the recipes the justfile
   imports, the Go tools in `.ci/bin/` (`divbast-verify-images`,
   `divbast-scan`, `divbast-testcount` and the rest), the acceptance
-  `harness` and the `contract` suite, and `go/golangci.yml`
+  `harness` and the `contract` suite, `divbast-pins`, and
+  `go/golangci.yml`
 - **divbast/renovate-config**, the presets `renovate.json` extends, beside
   this repository's own managers
 - **divbast/infra**, the repository's settings, rulesets, `renovate`
@@ -329,12 +336,12 @@ task, with uv's own message.
   `divbast-testcount`
 - `just lint`: every lint gate, with `python-lint`: ruff and ty over
   `python/pip_check.py` and the import test's script, then
-  `divbast-pins -check`. Needs Docker, logged in to dhi.io, for
-  `docker build --check`, and the network
+  `just ci-tools` and `.ci/bin/divbast-pins -C . -check`. Needs Docker,
+  logged in to dhi.io, for `docker build --check`, and the network
 - `just archive`, `just scan`: the image as an OCI archive, then
   `divbast-scan` over it and the published `:latest`
-- `go run ./cmd/divbast-pins`: `pyproject.toml` and `uv.lock` from
-  `python/sources.toml`
+- `go -C .ci run ./cmd/divbast-pins -C ..`: `pyproject.toml` and
+  `uv.lock` from `python/sources.toml`
 - `go -C .ci run ./cmd/divbast-apt-lock -C ..`, with `DHI_USERNAME` and
   `DHI_TOKEN` set and Docker running: `apt.lock.json` from `apt.toml`
 - `just ci`: every gate, locally. Run this before committing
@@ -350,11 +357,9 @@ task, with uv's own message.
   a RAR the test writes and a 7z 7zz makes: SABnzbd unpacks a job only
   after downloading it, which needs a news server
 - **Go is modern and idiomatic, on the standard library alone**, under
-  ci's `go/golangci.yml`, but for `divbast-pins`' TOML reader,
-  BurntSushi/toml, the one divbast/ci's apt lock uses; the image's own
-  command imports nothing but the standard library. The build's Python,
-  `python/pip_check.py`, is under ruff and ty, and
-  `python/pipcheck_test.go` tests it
+  ci's `go/golangci.yml`; the image's own command imports nothing but
+  the standard library. The build's Python, `python/pip_check.py`, is
+  under ruff and ty, and `python/pipcheck_test.go` tests it
 - A test that has never failed proves nothing: when adding one, break what
   it guards and watch it fail
 - REUSE-compliant SPDX headers on every file. This repository is
