@@ -490,7 +490,7 @@ passes, adds it to the merge queue of `main`, which tests it on top of
 - each new 7-Zip release, with its commit;
 - the Python packages in `uv.lock`, each within the range
   `pyproject.toml` gives it, and the whole lock again on the org preset's
-  lock-maintenance schedule, never to a release under 3 days old;
+  lock-maintenance schedule;
 - the Docker Hardened Images, the Python runtime and its `-dev` image
   together, and the toolchain stage's packages.
 
@@ -511,7 +511,7 @@ own `[build-system]`, which the command reads from the release itself,
 so every Renovate pull request that moves `uv.lock` runs it too, and the
 build tools move with the release.
 `pyproject.toml` is generated from it: SABnzbd's pins and ranges, as they
-are, and no release under 3 days old; uv resolves what they leave out.
+are; uv resolves what they leave out.
 Renovate moves a package within those ranges alone, so it proposes
 nothing the build would refuse: setuptools stays at 82.0.1 or older, the
 newest httptools 0.9.0, which SABnzbd pins, builds with.
