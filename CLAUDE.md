@@ -231,11 +231,11 @@ and the suite holds it:
   markers judged for the image's Linux CPython, each backend's asks and
   `build`'s met together in one range, a backend the image builds from
   source itself (cffi) left out and its locked release held to them, and
-  asks no release meets together an error naming both; it locks again
-  until that group stays; `requires-python` the DHI
-  Python's minor; `[tool.uv] exclude-newer = "3 days"`; `environments`
-  CPython on Linux alone, so the Windows and macOS lines never resolve;
-  and `override-dependencies`, each of `drop`'s packages under the marker
+  asks no release meets together an error naming both; it locks again until
+  that group stays; `requires-python` the DHI Python's minor; `[tool.uv]`
+  with no `exclude-newer`, so uv takes the newest release; `environments`
+  CPython on Linux alone, so the Windows and macOS lines never resolve; and
+  `override-dependencies`, each of `drop`'s packages under the marker
   `sys_platform == 'never'`, so uv never resolves it. It also sets
   `ty.toml`'s `python-version`. It writes every file or none: a fetch or
   uv that fails leaves each as it was. `just lint` runs it with `-check`,
@@ -285,8 +285,7 @@ tests it on top of main and merges it, while `SABNZBD_AUTOMERGE` is
   read by a versioning that sorts `5.2.0RC2` below `5.2.0`;
 - the unrar carrier's digest, by Renovate's dockerfile manager, from the
   `COPY --from=ghcr.io/divbast/unrar:latest@sha256:…` lines, which hold
-  one digest; it has no release-age hold, as divbast's own packages have
-  none;
+  one digest;
 - 7-Zip's GitHub releases, with the commit;
 - the Python packages in `uv.lock`, by Renovate's pep621 manager, within
   `pyproject.toml`'s ranges alone (`rangeStrategy` `in-range-only`), and
