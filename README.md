@@ -529,6 +529,10 @@ gh variable set SABNZBD_AUTOMERGE --body disabled
   installs the toolchain.
 - `just build`, `just acceptance` and `just test` build the image and run
   the acceptance suite, under the engine `ENGINE` names.
+- The Go code is two modules. The root module is the image's own code,
+  and needs nothing from divbast/ci, so Renovate updates it in a clone
+  that has no `.ci`. `test` is the acceptance suite, which imports
+  divbast/ci's harness from `.ci`.
 - `just lint` runs every lint gate, the Python project's included, which
   needs the network.
 - `go run ./cmd/divbast-ci-checkout`, then

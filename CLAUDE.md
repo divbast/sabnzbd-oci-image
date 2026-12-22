@@ -301,7 +301,8 @@ tests it on top of main and merges it, while `SABNZBD_AUTOMERGE` is
   moves in the same PR. `cmd/divbast-ci-checkout/main.go` is a
   byte-for-byte copy of ci's, which `go-lint` checks;
 - divbast/ci's pins in the workflows. That PR runs divbast-pins too, so
-  the generated files follow a new divbast-pins in the same PR.
+  the generated files follow a new divbast-pins in the same PR, and
+  `go -C test mod tidy`, so the test module follows ci's harness.
 
 Renovate proposes no range past what `pyproject.toml` gives, which
 `divbast-pins` would put back. A PR that moves SABnzbd, the DHI Python
@@ -349,6 +350,15 @@ task, with uv's own message.
 
 - All linter gates are enforced as errors. Any suppression needs a
   justification beside it
+- **Two Go modules.** The root module is the image's own code,
+  `cmd/divbast-ci-checkout` and `python/pipcheck_test.go`, and **never
+  imports divbast/ci**, so Renovate, whose clone has no `.ci`, can update
+  it. `test/go.mod` is the acceptance suite's: it replaces divbast/ci with
+  `../.ci`. Code that imports divbast/ci goes under `test/`.
+  `renovate.json` lists `test/go.mod` in `ignorePaths` (the presets' list
+  restated), and after each move of ci's pin runs
+  `go run ./cmd/divbast-ci-checkout`, then `go -C test mod tidy`. ci's
+  `go-lint`, `go-test` and `acceptance` cover both modules
 - **The acceptance suite is Go, on divbast/ci's harness**: every container
   runs under `harness.Contract("128m")`. It sets up volumes and reads files
   with the image's own Python, as root only for setup, and needs no app
