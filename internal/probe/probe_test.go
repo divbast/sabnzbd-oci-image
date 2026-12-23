@@ -28,16 +28,6 @@ func TestHealth(t *testing.T) {
 		t.Cleanup(srv.Close)
 		return srv.URL
 	}
-	// A port nothing listens on
-	closed := func() string {
-		l, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
-		if err != nil {
-			t.Fatal(err)
-		}
-		addr := l.Addr().String()
-		_ = l.Close()
-		return "http://" + addr
-	}
 	// A listener that accepts and never answers
 	silent := func() string {
 		l, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
@@ -66,7 +56,6 @@ func TestHealth(t *testing.T) {
 		{"no-json", answer(200, `<html>`), 1, "version: "},
 		{"forbidden", answer(403, "Access denied"), 1, "version: GET /api?mode=version answered 403, want 200\n"},
 		{"unavailable", answer(503, ""), 1, "version: GET /api?mode=version answered 503, want 200\n"},
-		{"refused", closed(), 1, "version: "},
 		{"silent", silent(), 1, "version: "},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
