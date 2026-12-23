@@ -274,7 +274,7 @@ RUN make -j"$(nproc)" -f ../../cmpl_gcc.mak DISABLE_RAR=1 \
 # can match it by.
 FROM toolchain AS sbom
 ARG SEVENZIP_VERSION
-COPY --from=ghcr.io/divbast/unrar:latest@sha256:e61f7c357ee656edc122fe941e8a66a3c006b21ac4f2c83e4dd0e29766c76ac2 /records/sbom.cdx.json /tmp/sbom/unrar.cdx.json
+COPY --from=ghcr.io/divbast/unrar:latest@sha256:0710593d92fe955dda2c6f57b778b90b31500e769a2ef7eba7411ae88fedeee5 /records/sbom.cdx.json /tmp/sbom/unrar.cdx.json
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 RUN install -d /out \
     && python3 - "${SEVENZIP_VERSION}" >/out/sbom.cdx.json <<'EOF'
@@ -331,10 +331,10 @@ COPY --from=deps /app/sabnzbd /app/sabnzbd
 # unrar, RARLAB's own, built once in divbast/native-tools from its source and
 # attested there: ci's divbast-verify-images checks the attestation of this
 # digest before the image builds, and Renovate moves the digest
-COPY --from=ghcr.io/divbast/unrar:latest@sha256:e61f7c357ee656edc122fe941e8a66a3c006b21ac4f2c83e4dd0e29766c76ac2 --chmod=0755 /unrar /usr/local/bin/unrar
+COPY --from=ghcr.io/divbast/unrar:latest@sha256:0710593d92fe955dda2c6f57b778b90b31500e769a2ef7eba7411ae88fedeee5 --chmod=0755 /unrar /usr/local/bin/unrar
 COPY --from=sevenzip /out/7zz /usr/local/bin/7zz
 # The licences unrar and 7-Zip ship under, beside the binaries' own notices
-COPY --from=ghcr.io/divbast/unrar:latest@sha256:e61f7c357ee656edc122fe941e8a66a3c006b21ac4f2c83e4dd0e29766c76ac2 /doc/unrar /usr/local/share/doc/unrar
+COPY --from=ghcr.io/divbast/unrar:latest@sha256:0710593d92fe955dda2c6f57b778b90b31500e769a2ef7eba7411ae88fedeee5 /doc/unrar /usr/local/share/doc/unrar
 COPY --from=sevenzip /out/doc /usr/local/share/doc/7zip
 COPY --from=sbom /out/sbom.cdx.json /usr/local/share/divbast/sbom.cdx.json
 COPY --from=probe /out/divbast-sabnzbd /usr/local/bin/divbast-sabnzbd
