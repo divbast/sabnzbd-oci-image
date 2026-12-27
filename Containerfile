@@ -11,8 +11,8 @@
 # divbast/ci's divbast-pins reads the commit too, through
 # python/sources.toml, to resolve the Python packages SABnzbd's
 # requirements.txt there asks for into uv.lock.
-ARG SABNZBD_VERSION=5.2.1RC1
-ARG SABNZBD_COMMIT=7017f3b4d8d05f5bd869838e2dcd348a9e768316
+ARG SABNZBD_VERSION=5.2.1RC2
+ARG SABNZBD_COMMIT=dc435b612603ddac91a8699ab4d555eb38599f19
 # 7-Zip, from its own GitHub repository: Renovate moves the release and the
 # commit its tag names in one PR, adjacent and in this order. The 7zz stage
 # fetches the commit and checks the tag still names it.
