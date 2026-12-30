@@ -25,7 +25,7 @@ ARG SEVENZIP_COMMIT=c1cca6e5e2f62b5db537c5ab7c2d918e6718cc9b
 # PR. Its version is also the Python the uv project is resolved for. CI
 # verifies its signature by Docker before anything is built, as it does
 # every stage's image below.
-ARG RUNTIME_IMAGE=dhi.io/python:3.15.3-debian13@sha256:6e6160e495d92b185d5c5b5ec0a1816cce38a056d5cf2ca451ccc31f0b8ffa36
+ARG RUNTIME_IMAGE=dhi.io/python:3.15.3-debian13@sha256:50f649ec1daf691d8e6d4717fa99fc73424fa2ded099817f1de431b364108832
 
 FROM ${RUNTIME_IMAGE} AS runtime
 
