@@ -16,8 +16,8 @@ ARG SABNZBD_COMMIT=dc435b612603ddac91a8699ab4d555eb38599f19
 # 7-Zip, from its own GitHub repository: Renovate moves the release and the
 # commit its tag names in one PR, adjacent and in this order. The 7zz stage
 # fetches the commit and checks the tag still names it.
-ARG SEVENZIP_VERSION=26.06
-ARG SEVENZIP_COMMIT=d3296e39e1f1f92c7b41c0c3848e65640428d42d
+ARG SEVENZIP_VERSION=26.07
+ARG SEVENZIP_COMMIT=c1cca6e5e2f62b5db537c5ab7c2d918e6718cc9b
 # The runtime: Docker Hardened Images' Python, with no shell, its nonroot
 # user 65532, and pip, setuptools and wheel, which DHI ships in it and
 # nothing here runs. SABnzbd runs on its Python, from a venv built by the
