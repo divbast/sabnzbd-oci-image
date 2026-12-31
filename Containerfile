@@ -37,7 +37,7 @@ FROM ${RUNTIME_IMAGE} AS runtime
 # dependency included, and nothing more: divbast-apt-lock resolves the
 # lock, and Renovate moves apt.toml and regenerates it. Python's headers
 # come with the image.
-FROM dhi.io/python:3.15.3-debian13-dev@sha256:ce53f8fe77aff375d3ca8559a83d6adbba4ff29b5f9d9e7835a2cb52ab49816d AS toolchain
+FROM dhi.io/python:3.15.3-debian13-dev@sha256:c44d69644f39ce4fe808d613df618da2d763e7b990b8f472a14bd14ffe088874 AS toolchain
 ARG TARGETARCH
 # divbast-ci is the named build context ci's builds pass, which hadolint cannot know
 # hadolint ignore=DL3022
@@ -308,7 +308,7 @@ EOF
 
 # The image's own command: it writes SABnzbd's first settings, then becomes
 # SABnzbd, and is the HEALTHCHECK's probe. Static, on the standard library.
-FROM dhi.io/golang:1.27.5-debian13-dev@sha256:6d6c36cd73b3d39f751174fc4bb75884085d6c69ab8d2f07be4ec571baa4c3eb AS probe
+FROM dhi.io/golang:1.27.5-debian13-dev@sha256:029af77882b878790548124838c9d1c039fd497263a2798f7cf3edfd772e2db3 AS probe
 ARG SABNZBD_VERSION
 WORKDIR /src
 # The root module needs nothing from divbast/ci: the acceptance suite,
