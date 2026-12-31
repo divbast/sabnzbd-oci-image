@@ -25,7 +25,7 @@ ARG SEVENZIP_COMMIT=c1cca6e5e2f62b5db537c5ab7c2d918e6718cc9b
 # PR. Its version is also the Python the uv project is resolved for. CI
 # verifies its signature by Docker before anything is built, as it does
 # every stage's image below.
-ARG RUNTIME_IMAGE=dhi.io/python:3.15.3-debian13@sha256:50f649ec1daf691d8e6d4717fa99fc73424fa2ded099817f1de431b364108832
+ARG RUNTIME_IMAGE=dhi.io/python:3.15.3-debian13@sha256:b4f7d664c50bffe12d36d597ad8e8ac4e61c51926236b2cfa3a8a6d8e4bdf789
 
 FROM ${RUNTIME_IMAGE} AS runtime
 
@@ -37,7 +37,7 @@ FROM ${RUNTIME_IMAGE} AS runtime
 # dependency included, and nothing more: divbast-apt-lock resolves the
 # lock, and Renovate moves apt.toml and regenerates it. Python's headers
 # come with the image.
-FROM dhi.io/python:3.15.3-debian13-dev@sha256:c44d69644f39ce4fe808d613df618da2d763e7b990b8f472a14bd14ffe088874 AS toolchain
+FROM dhi.io/python:3.15.3-debian13-dev@sha256:7de97033c82e206e3fade055150ca6b081d12efe21f2725bdbd7918c76611944 AS toolchain
 ARG TARGETARCH
 # divbast-ci is the named build context ci's builds pass, which hadolint cannot know
 # hadolint ignore=DL3022
@@ -308,7 +308,7 @@ EOF
 
 # The image's own command: it writes SABnzbd's first settings, then becomes
 # SABnzbd, and is the HEALTHCHECK's probe. Static, on the standard library.
-FROM dhi.io/golang:1.27.5-debian13-dev@sha256:029af77882b878790548124838c9d1c039fd497263a2798f7cf3edfd772e2db3 AS probe
+FROM dhi.io/golang:1.27.5-debian13-dev@sha256:0086fc9b82bbd5bc909684fbda23dbdbd7240afbd31ad81a64f6ed8d325968ed AS probe
 ARG SABNZBD_VERSION
 WORKDIR /src
 # The root module needs nothing from divbast/ci: the acceptance suite,
