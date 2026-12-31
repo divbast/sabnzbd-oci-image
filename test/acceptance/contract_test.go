@@ -35,7 +35,7 @@ const binary = "/usr/local/bin/divbast-sabnzbd"
 // written the first settings, listening on both families.
 var serverArgv = []string{
 	"/app/venv/bin/python", "-OO", "/app/sabnzbd/SABnzbd.py",
-	"-f", "/config", "-s", ":::8080", "-b", "0", "--disable-file-log",
+	"-f", "/config", "-s", ":::8080", "-b", "0",
 }
 
 // healthCmd is the shipped health probe, as the image's HEALTHCHECK runs

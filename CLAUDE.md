@@ -74,15 +74,16 @@ is a breaking change.
   unchanged. `check_new_rel` is left at SABnzbd's own default, on. Never
   add settings it writes at every start: the web UI owns them
 - **PID 1's argv is the contract's**: `/app/venv/bin/python -OO
-  /app/sabnzbd/SABnzbd.py -f /config -s :::8080 -b 0 --disable-file-log`.
+  /app/sabnzbd/SABnzbd.py -f /config -s :::8080 -b 0`.
   The host is `::`, never `[::]`: SABnzbd saves the `-s` host in its
   settings only when it validates as a plain address, and SABnzbd's own
   Restart execs it again with `-f` alone of its arguments
   (`RESTART_ARGS`), listening where the settings say. `[::]` was never
   saved, so a restart came back on 127.0.0.1. After a restart PID 1's
   argv is `/app/venv/bin/python -OO /app/sabnzbd/SABnzbd.py -f /config`,
-  with `-p` added when SABnzbd was paused, and SABnzbd also writes its log
-  to `/config/logs`, without `--disable-file-log`
+  with `-p` added when SABnzbd was paused. Never add `--disable-file-log`:
+  the web UI's Show Logging reads the log file alone, which `TestTools`
+  holds, and SABnzbd logs to stdout as well with or without it
 - **Health is SABnzbd's own version answer, and where it listens.** The
   version needs no API key, and loopback passes both SABnzbd's access
   check and its hostname check. Then a listener on 8080 at `::`, or at

@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	bin "encoding/binary"
 	"hash/crc32"
+	"net/http"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -22,17 +23,22 @@ import (
 // reports them: the unrar the image built, RARLAB's own and new enough
 // for SABnzbd, 7zz, and sabctools, its par2 and yEnc module, linked to
 // OpenSSL. SABnzbd raises a warning when any is missing or too old, and
-// none is raised.
+// none is raised. The web UI's Show Logging answers the same lines, from
+// SABnzbd's log file, on the container's first start.
 func TestTools(t *testing.T) {
 	t.Parallel()
 	e, image := underTest(t)
 	s, _ := serveFresh(t, e, image, nil)
+	key := apiKey(t, s)
+	shown, err := s.Get(t.Context(), "/api?"+url.Values{"mode": {"showlog"}, "apikey": {key}}.Encode(), nil)
+	harness.Answers(t, "GET /api?mode=showlog", http.StatusOK, shown, err)
 	for _, line := range []string{
 		"UNRAR binary... found (/usr/local/bin/unrar)",
 		"7za binary... found (/usr/local/bin/7zz)",
 		"SABCTools module is linked to OpenSSL: True",
 	} {
 		harness.LogContains(t, s.C, "SABnzbd's log", line)
+		harness.Contains(t, "Show Logging", line, string(shown.Body))
 	}
 	checks := harness.NewChecks(t)
 	log, err := s.C.Logs(t.Context())
@@ -50,7 +56,7 @@ func TestTools(t *testing.T) {
 	var warnings struct {
 		Warnings []struct{ Text string }
 	}
-	api(t, s, apiKey(t, s), url.Values{"mode": {"warnings"}}, &warnings)
+	api(t, s, key, url.Values{"mode": {"warnings"}}, &warnings)
 	for _, w := range warnings.Warnings {
 		lower := strings.ToLower(w.Text)
 		checks.True("no warning about a tool", !strings.Contains(lower, "unrar") && !strings.Contains(lower, "7z") && !strings.Contains(lower, "sabctools"), w.Text)
