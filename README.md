@@ -397,12 +397,19 @@ run. A Python script, named `.py` and executable (`chmod +x`), with no
 first line naming an interpreter, runs with the image's Python. Put scripts in a folder under
 `/config` and set it in Config, Folders.
 
+### Logs
+
+SABnzbd writes the same log to two places: the container's log, which
+`docker logs` or `podman logs` shows, and `/config/logs/sabnzbd.log`,
+which Show Logging in the web UI reads. SABnzbd starts a new file at
+5 MiB and keeps five old ones, so the files take about 30 MiB at most. To
+change that, stop the container and set `max_log_size`, in bytes, and
+`log_backups` under `[logging]` in `/config/sabnzbd.ini`.
+
 ### Restart
 
 SABnzbd's own Restart starts SABnzbd again inside the container, which
-keeps running. After it, SABnzbd also writes its log to files under
-`/config/logs`, beside the engine's log, since it starts again with fewer
-of the image's options.
+keeps running.
 
 ### Restoring a backup
 
