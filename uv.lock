@@ -387,7 +387,7 @@ build = [
     { name = "cmake", specifier = ">=3.16" },
     { name = "cython", specifier = ">=3.0" },
     { name = "maturin", specifier = ">=1.14.1,<2" },
-    { name = "pycparser", specifier = ">=3.12" },
+    { name = "pycparser" },
     { name = "scikit-build-core", specifier = ">=0.10" },
     { name = "setuptools", specifier = ">=80.9.0,<=82.0.1" },
 ]
