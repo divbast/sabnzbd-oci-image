@@ -48,7 +48,8 @@ build = [
     "cmake>=3.16",
     # cffi, which cryptography's build calls, is built first and installed
     # into the build venv without its dependencies, so its own
-    # requirement goes here. cffi 2.1.1 names pycparser with no version:
-    # SABnzbd's own pin
-    "pycparser>=3.12",
+    # requirement goes here. cffi 2.1.1 names pycparser with no version,
+    # and neither does this: SABnzbd's own list pins it, and a range here
+    # would have Renovate offer a release that pin forbids
+    "pycparser",
 ]

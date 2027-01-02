@@ -70,7 +70,7 @@ build = [
     "cmake>=3.16",
     "cython>=3.0",
     "maturin>=1.14.1,<2",
-    "pycparser>=3.12",
+    "pycparser",
     "scikit-build-core>=0.10",
     "setuptools>=80.9.0,<=82.0.1",
 ]
